@@ -3600,18 +3600,5 @@
   // Tự động tải danh sách khi mở trang
   window.loadVocabulary()
 </script>
-```[cite: 3, 4]
-
-### Bước 3: Kiểm tra lại 3 điểm này trước khi lưu file (`Ctrl + S`)
-* **Dấu nháy đơn `'...'`:** Giữ nguyên hai dấu nháy đơn bao quanh chuỗi `sb_publishable_...`, không làm mất dấu nháy hay để thừa khoảng trắng.
-* **Tên bảng `vocabulary`:** Phải khớp chính xác với tên bảng bạn đã tạo trên Supabase (viết thường toàn bộ).
-* **Lưu file:** Nhấn `Ctrl + S` để lưu lại file `index.html`.
-
----
-
-### Lưu ý quan trọng: Code này mới là "cầu nối"
-Đoạn code trên giúp file `index.html` nói chuyện được với Supabase, nhưng để người dùng **gõ từ vựng vào ô trên màn hình rồi bấm nút Lưu** thì nút bấm đó cần gọi tới `addVocabulary(...)`, và khu vực hiển thị danh sách cần nhận dữ liệu từ `loadVocabulary(...)`.
-
-Bạn hãy **dán nội dung file `index.html`** (hoặc đoạn code phần `<form>` / nút bấm / danh sách từ vựng trong file đó) vào đây, mình sẽ nối thẳng vào giao diện của bạn để dùng được luôn!
 </body>
 </html>
