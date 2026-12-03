@@ -876,6 +876,9 @@
             let pendingExcelWords = [];
             let pendingDuplicatePayload = null;
             let vocabViewMode = 'batch';
+			
+			window.allVocab = allVocab;
+            window.allBatches = allBatches;
 
             // Mặc định chọn sẵn Random cho giọng đọc nếu người dùng chưa lưu lựa chọn trước đó
             const savedVoicePref = localStorage.getItem(STORAGE_KEY_VOICE_MODE);
@@ -1234,6 +1237,8 @@
 
                 resetToReviewSetup();
                 refreshAllViews();
+				window.allVocab = allVocab;
+				window.allBatches = allBatches;
             }
 
             window.resetDemoData = function () {
@@ -1258,6 +1263,7 @@
                 renderTestHistory();
                 renderAccountStats();
             }
+			window.refreshAllViews = refreshAllViews;
 
             // ==================== THUẬT TOÁN SPACED REPETITION & ƯU TIÊN TỪ SAI ====================
             function isWordDueForReview(word, now = Date.now()) {
@@ -3603,6 +3609,7 @@
   // Tự động tải danh sách khi mở trang
   window.loadVocabulary()
 </script>
+
 <script type="module">
   import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -3621,6 +3628,54 @@
       alert('Lỗi đọc từ vựng: ' + error.message)
       return []
     }
+
+    // Đẩy dữ liệu từ Supabase lên giao diện
+    if (Array.isArray(data) && data.length > 0 && Array.isArray(window.allVocab)) {
+      const existingMap = new Map(
+        window.allVocab.map(w => [String(w.english || '').trim().toLowerCase(), w])
+      )
+
+      data.forEach((row, idx) => {
+        const en = String(row.word || '').trim()
+        const vi = String(row.meaning || '').trim()
+        if (!en || !vi) return
+
+        const key = en.toLowerCase()
+        if (!existingMap.has(key)) {
+          window.allVocab.push({
+            id: 'sb-' + (row.id ?? idx),
+            english: en,
+            vietnamese: vi,
+            example: row.example || '',
+            note: '',
+            batchId: 'batch-supabase',
+            folderName: 'Từ vựng Supabase',
+            createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() - idx * 1000,
+            nextReview: Date.now(),
+            streak: 0,
+            wrongCount: 0,
+            correctCount: 0
+          })
+          existingMap.set(key, true)
+        }
+      })
+
+      if (Array.isArray(window.allBatches) && !window.allBatches.some(b => b.id === 'batch-supabase')) {
+        window.allBatches.unshift({
+          id: 'batch-supabase',
+          folderName: 'Từ vựng Supabase',
+          label: 'Từ vựng Supabase',
+          source: 'Supabase',
+          wordCount: data.length,
+          createdAt: Date.now()
+        })
+      }
+
+      if (typeof window.refreshAllViews === 'function') {
+        window.refreshAllViews()
+      }
+    }
+
     return data
   }
 
