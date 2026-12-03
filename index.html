@@ -2930,6 +2930,9 @@
                             createdAt: nowTs + idx,
                             nextReview: nowTs
                         });
+						if (typeof window.addVocabulary === 'function') {
+							window.addVocabulary(item.english, item.vietnamese, item.note || '')
+						}
                     });
                 }
 
@@ -3598,6 +3601,42 @@
   }
 
   // Tự động tải danh sách khi mở trang
+  window.loadVocabulary()
+</script>
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+  const SUPABASE_URL = 'https://aalrvertiygheqaqbtuj.supabase.co'
+  const SUPABASE_ANON_KEY = 'sb_publishable_kUsig3viFq-bHy9ae8y4aw_bLM6IqSw'
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+  window.loadVocabulary = async function () {
+    const { data, error } = await supabase
+      .from('vocabulary')
+      .select('*')
+      .order('id', { ascending: false })
+
+    if (error) {
+      alert('Lỗi đọc từ vựng: ' + error.message)
+      return []
+    }
+    return data
+  }
+
+  window.addVocabulary = async function (word, meaning, example = '') {
+    const { data, error } = await supabase
+      .from('vocabulary')
+      .insert([{ word, meaning, example }])
+      .select()
+
+    if (error) {
+      alert('Lỗi lưu từ vựng: ' + error.message)
+      return null
+    }
+    return data
+  }
+
   window.loadVocabulary()
 </script>
 </body>
