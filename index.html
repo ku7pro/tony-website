@@ -1926,6 +1926,7 @@
 
             function handleTimeExpired() {
                 if (isCurrentWordAnswered) return;
+				isCurrentWordAnswered = true;
                 const wordObj = activeReviewWords[currentWordIdx];
                 playOhOhSound();
                 stopAutoAudioSequence();
