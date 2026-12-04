@@ -1151,8 +1151,8 @@
     document.getElementById('header-account-name').textContent = currentUsername;
     document.getElementById('account-tab-username').textContent = currentUsername;
 
-    loadUserData();
-    if (typeof window.syncLocalVocabToSupabase === 'function') {
+    loadUserData(false);
+    if (allVocab.length > 0 && typeof window.syncLocalVocabToSupabase === 'function') {
         window.syncLocalVocabToSupabase(currentUsername, allVocab);
     }
 }
@@ -1303,8 +1303,8 @@
 
                 resetToReviewSetup();
                 refreshAllViews();
-				window.allVocab = allVocab;
-				window.allBatches = allBatches;
+                window.allVocab = allVocab;
+                window.allBatches = allBatches;
             }
 
             window.resetDemoData = function () {
@@ -3209,9 +3209,6 @@ window.renderFriendWordsList = function () {
     if (infoEl) {
         infoEl.textContent = `Đang xem ${filtered.length} từ • Nguồn: ${ownerVal === '__ALL__' ? 'Mọi thành viên' : '@' + ownerVal} / ${folderVal === '__ALL__' ? 'Mọi thư mục' : folderVal}`;
     }
-    if (infoEl) {
-        infoEl.textContent = `Đang xem ${filtered.length} từ • Nguồn: ${ownerVal === '__ALL__' ? 'Mọi thành viên' : '@' + ownerVal} / ${folderVal === '__ALL__' ? 'Mọi thư mục' : folderVal}`;
-    }
 
     if (filtered.length === 0) {
         container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Không tìm thấy từ nào theo bộ lọc hiện tại.</div>`;
@@ -4055,11 +4052,80 @@ window.closeConfirmModal = function () {
   const SUPABASE_ANON_KEY = 'sb_publishable_kUsig3viFq-bHy9ae8y4aw_bLM6IqSw'
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   window.supabase = supabase
-		window.loadVocabulary = async function () {
-    // Không tự động nhồi từ vựng của Supabase vào kho cá nhân của tài khoản đang đăng nhập.
-    // Từ vựng của người thân chỉ được xem/copy có chọn lọc trong tab "Thêm từ bạn bè".
+	window.loadVocabulary = async function () {
+  try {
+    const owner = String(window.currentUsername || '').trim().toLowerCase()
+    if (!owner || owner === 'tony_demo' || owner === 'tonydemo') return []
+
+    const { data, error } = await supabase
+      .from('vocabulary')
+      .select('id, owner_username, folder_name, word, meaning, example, created_at')
+      .eq('owner_username', owner)
+      .order('id', { ascending: true })
+
+    if (error || !Array.isArray(data) || data.length === 0) return []
+
+    const keys = typeof getUserStorageKeys === 'function' ? getUserStorageKeys(owner) : null
+    const localVocab = keys ? JSON.parse(localStorage.getItem(keys.vocab) || '[]') : []
+    const localBatches = keys ? JSON.parse(localStorage.getItem(keys.batches) || '[]') : []
+
+    if (Array.isArray(localVocab) && localVocab.length > 0) {
+      return localVocab
+    }
+
+    const { dateStr } = typeof getTodayFormatted === 'function'
+      ? getTodayFormatted()
+      : { dateStr: '' }
+
+    const batchMap = new Map()
+    const rebuiltVocab = data.map((row, idx) => {
+      const folderName = String(row.folder_name || 'Chung').trim() || 'Chung'
+      if (!batchMap.has(folderName)) {
+        const batchId = 'batch-cloud-' + encodeURIComponent(folderName.toLowerCase())
+        batchMap.set(folderName, {
+          id: batchId,
+          folderName,
+          label: folderName,
+          dateStr,
+          source: 'Đồng bộ Supabase',
+          wordCount: 0,
+          createdAt: Date.now() - idx
+        })
+      }
+      const bObj = batchMap.get(folderName)
+      bObj.wordCount += 1
+
+      return {
+        id: 'w-cloud-' + (row.id ?? idx),
+        english: String(row.word || '').trim(),
+        vietnamese: String(row.meaning || '').trim(),
+        note: String(row.example || '').trim(),
+        example: String(row.example || '').trim(),
+        batchId: bObj.id,
+        folderName,
+        dateAdded: dateStr,
+        createdAt: Date.now() - idx
+      }
+    }).filter(w => w.english && w.vietnamese)
+
+    if (rebuiltVocab.length > 0 && keys) {
+      const rebuiltBatches = [...batchMap.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      localStorage.setItem(keys.vocab, JSON.stringify(rebuiltVocab))
+      localStorage.setItem(keys.batches, JSON.stringify(rebuiltBatches.length > 0 ? rebuiltBatches : localBatches))
+      if (typeof loadUserData === 'function') {
+        loadUserData(false)
+      }
+      if (typeof window.refreshAllViews === 'function') {
+        window.refreshAllViews()
+      }
+    }
+
+    return rebuiltVocab
+  } catch (e) {
+    console.warn('Lỗi tải từ vựng từ Supabase:', e)
     return []
   }
+}
 
 window.addVocabulary = async function (word, meaning, example = '', folderName = 'Chung') {
     const owner = String(window.currentUsername || '').trim().toLowerCase();
