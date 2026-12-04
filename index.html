@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VocabTony - Học Từ Vựng & Ôn Tập Spaced Repetition</title>
+    <title>VocabTony - Học Từ Vựng & Ôn Tập</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -226,8 +226,7 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <span class="font-extrabold text-lg text-slate-900 dark:text-white">Vocab<span class="text-indigo-600 dark:text-indigo-400">Tony</span></span>
-                            <span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold uppercase">Spaced Repetition</span>
-                        </div>
+                           </div>
                         <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                             <span class="font-bold uppercase tracking-wide text-slate-400">TÊN TÀI KHOẢN:</span>
                             <span id="header-account-name" class="truncate font-extrabold text-indigo-600 dark:text-indigo-400"></span>
@@ -567,7 +566,7 @@
                             <i class="fa-solid fa-trophy"></i>
                         </div>
                         <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Hoàn Thành Phiên Ôn Tập!</h2>
-                        <p id="res-session-subtitle" class="text-sm text-slate-500 dark:text-slate-400">Lịch ôn Spaced Repetition đã được cập nhật cho từng từ</p>
+                        <p id="res-session-subtitle" class="text-sm text-slate-500 dark:text-slate-400">Lịch ôn đã được cập nhật cho từng từ</p>
 
                         <div class="flex flex-wrap justify-center items-center gap-4 pt-4">
                             <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-5 py-3 rounded-2xl">
@@ -2758,7 +2757,7 @@
                 if (subEl) {
                     subEl.textContent = isEarly
                         ? `Đã kết thúc sớm và chấm điểm ${total} câu đã làm`
-                        : `Đã hoàn thành ${total} câu • Lịch ôn Spaced Repetition đã cập nhật`;
+                        : `Đã hoàn thành ${total} câu • Lịch ôn đã cập nhật`;
                 }
 
                 setTextSafe('res-correct-count', correctCount);
