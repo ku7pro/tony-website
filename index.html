@@ -1155,6 +1155,11 @@
     if (allVocab.length > 0 && typeof window.syncLocalVocabToSupabase === 'function') {
         window.syncLocalVocabToSupabase(currentUsername, allVocab);
     }
+	setTimeout(() => {
+        if (typeof window.loadVocabulary === 'function') {
+            window.loadVocabulary();
+        }
+    }, 150);
 }
 
             // ==================== GỢI Ý TỰ ĐỘNG IPA / LOẠI TỪ / VÍ DỤ ====================
@@ -3359,7 +3364,7 @@ window.renderFamilyLeaderboard = async function () {
 
     const [{ data: accData, error: accErr }, { data: vocabData, error: vocabErr }] = await Promise.all([
         window.supabase.from('accounts').select('username'),
-        window.supabase.from('vocabulary').select('owner_username, word')
+        window.supabase.from('vocabulary').select('owner_username, word, correct_count, streak')
     ]);
 
     if (accErr) {
@@ -3387,7 +3392,11 @@ window.renderFamilyLeaderboard = async function () {
         if (!statsByUser.has(owner)) {
             statsByUser.set(owner, { username: owner, learned: 0, total: 0 });
         }
-        statsByUser.get(owner).total += 1;
+        const entry = statsByUser.get(owner);
+        entry.total += 1;
+        if ((Number(row.correct_count) || 0) > 0 || (Number(row.streak) || 0) > 0) {
+            entry.learned += 1;
+        }
     });
 
     if (me && me !== 'tony_demo' && me !== 'tonydemo') {
@@ -3395,7 +3404,7 @@ window.renderFamilyLeaderboard = async function () {
         const curEntry = statsByUser.get(me) || { username: me, learned: 0, total: 0 };
         statsByUser.set(me, {
             username: me,
-            learned: myLearned,
+            learned: Math.max(curEntry.learned, myLearned),
             total: Math.max(curEntry.total, allVocab.length)
         });
     }
