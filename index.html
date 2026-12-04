@@ -275,6 +275,9 @@
                     <button type="button" onclick="switchMainTab('account')" id="nav-account" class="main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-indigo-600 transition">
                         <i class="fa-solid fa-user-circle"></i> Tài khoản
                     </button>
+					<button type="button" onclick="switchMainTab('leaderboard')" id="nav-leaderboard" class="main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-indigo-600 transition">
+                        <i class="fa-solid fa-ranking-star"></i> Bảng xếp hạng
+                    </button>
                 </div>
             </nav>
         </header>
@@ -725,28 +728,52 @@
                         </div>
                     </div>
 
-                    <!-- TAB 3: THÊM TỪ BẠN BÈ -->
+                    <!-- TAB 3: THÊM TỪ TỪ GIA ĐÌNH / BẠN BÈ THEO THƯ MỤC -->
                     <div id="add-panel-friends" class="hidden space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <span id="friend-selected-counter" class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold">Đã chọn 0 từ</span>
-                            <button type="button" onclick="fetchFriendWordsFromSupabase()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5">
-                                <i class="fa-solid fa-rotate"></i> Tải lại danh sách
-                            </button>
-                        </div>
-
-                        <div id="friend-words-toolbar" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <input type="text" id="friend-search-filter" oninput="renderFriendWordsList()" placeholder="Tìm từ hoặc nghĩa trong danh sách bạn bè..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:border-indigo-500">
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button type="button" onclick="toggleSelectAllFriendWords(true)" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-indigo-600 transition">Chọn tất cả</button>
-                                <button type="button" onclick="toggleSelectAllFriendWords(false)" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-rose-600 transition">Bỏ chọn</button>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">
+                                    <i class="fa-solid fa-people-roof text-indigo-500 mr-1.5"></i>Copy từ vựng theo thư mục của người thân
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Chọn thành viên và thư mục muốn lấy, rồi lưu vào thư mục của bạn ở phía trên.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="friend-selected-counter" class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold">Đã chọn 0 từ</span>
+                                <button type="button" onclick="fetchFriendWordsFromSupabase()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-rotate"></i> Tải lại
+                                </button>
                             </div>
                         </div>
 
-                        <div id="friend-words-container" class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl"></div>
+                        <div id="friend-words-toolbar" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <select id="friend-owner-filter" onchange="handleFriendOwnerOrFolderFilterChange()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500">
+                                <option value="__ALL__">Tất cả thành viên</option>
+                            </select>
+
+                            <select id="friend-folder-filter" onchange="renderFriendWordsList()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500">
+                                <option value="__ALL__">Tất cả thư mục</option>
+                            </select>
+
+                            <input type="text" id="friend-search-filter" oninput="renderFriendWordsList()" placeholder="Tìm từ hoặc nghĩa..." class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:border-indigo-500">
+                        </div>
+
+                        <div id="friend-folder-quick-actions" class="hidden flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                            <span id="friend-current-folder-info" class="text-xs font-bold text-slate-600 dark:text-slate-300"></span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="toggleSelectAllFriendWords(true)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                                    Chọn tất cả đang lọc
+                                </button>
+                                <button type="button" onclick="toggleSelectAllFriendWords(false)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-rose-600 transition">
+                                    Bỏ chọn
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="friend-words-container" class="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl"></div>
 
                         <div class="flex justify-end">
                             <button type="button" onclick="importSelectedFriendWords()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition flex items-center gap-2">
-                                <i class="fa-solid fa-file-import"></i> Nhập các từ đã chọn vào thư mục
+                                <i class="fa-solid fa-file-import"></i> Copy từ đã chọn vào thư mục của tôi
                             </button>
                         </div>
                     </div>
@@ -852,7 +879,24 @@
                     <div id="test-history-container" class="space-y-3"></div>
                 </div>
             </section>
+			<!-- ==================== BẢNG XẾP HẠNG GIA ĐÌNH ==================== -->
+            <section id="section-leaderboard" class="hidden space-y-6">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">
+                                <i class="fa-solid fa-trophy text-amber-500 mr-2"></i>Bảng Xếp Hạng
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Xếp hạng theo tổng số câu trả lời đúng, độ chính xác và chuỗi ngày học</p>
+                        </div>
+                        <button type="button" onclick="renderFamilyLeaderboard()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate"></i> Cập nhật xếp hạng
+                        </button>
+                    </div>
 
+                    <div id="leaderboard-list-container" class="space-y-3"></div>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -2937,7 +2981,7 @@
                             nextReview: nowTs
                         });
 						if (typeof window.addVocabulary === 'function') {
-							window.addVocabulary(item.english, item.vietnamese, item.note || '')
+							window.addVocabulary(item.english, item.vietnamese, item.note || '', target.folderName);
 						}
                     });
                 }
@@ -2974,7 +3018,7 @@ window.switchAddSubTab = function (tabKey) {
         }
     });
 
-    if (tabKey === 'friends' && friendWordsPool.length === 0) {
+    if (tabKey === 'friends') {
         fetchFriendWordsFromSupabase();
     }
 };
@@ -2988,7 +3032,7 @@ window.fetchFriendWordsFromSupabase = async function () {
         return;
     }
 
-    container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải danh sách từ bạn bè...</div>`;
+    container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải thư mục từ vựng của gia đình...</div>`;
 
     const { data, error } = await window.supabase
         .from('vocabulary')
@@ -3000,21 +3044,69 @@ window.fetchFriendWordsFromSupabase = async function () {
         return;
     }
 
-    friendWordsPool = (data || []).map((row, idx) => ({
-        uid: String(row.id ?? idx),
-        english: String(row.word || '').trim(),
-        vietnamese: String(row.meaning || '').trim(),
-        note: String(row.example || '').trim()
-    })).filter(item => item.english && item.vietnamese);
+    const me = normalizeUsername(currentUsername);
+    const rows = Array.isArray(data) ? data : [];
+    const otherRows = rows.filter(r => normalizeUsername(r.owner_username || 'tony_demo') !== me);
+    const sourceRows = otherRows.length > 0 ? otherRows : rows;
+
+    friendWordsPool = sourceRows.map((row, idx) => {
+        const owner = normalizeUsername(row.owner_username || 'tony_demo') || 'tony_demo';
+        const folder = String(row.folder_name || 'Chung').trim() || 'Chung';
+        return {
+            uid: String(row.id ?? idx),
+            ownerUsername: owner,
+            folderName: folder,
+            english: String(row.word || '').trim(),
+            vietnamese: String(row.meaning || '').trim(),
+            note: String(row.example || '').trim()
+        };
+    }).filter(item => item.english && item.vietnamese);
 
     selectedFriendWordIds.clear();
-    document.getElementById('friend-words-toolbar')?.classList.toggle('hidden', friendWordsPool.length === 0);
+    const hasItems = friendWordsPool.length > 0;
+    document.getElementById('friend-words-toolbar')?.classList.toggle('hidden', !hasItems);
+    document.getElementById('friend-folder-quick-actions')?.classList.toggle('hidden', !hasItems);
+
+    populateFriendOwnerAndFolderFilters();
     renderFriendWordsList();
+};
+
+function populateFriendOwnerAndFolderFilters() {
+    const ownerSelect = document.getElementById('friend-owner-filter');
+    const folderSelect = document.getElementById('friend-folder-filter');
+    if (!ownerSelect || !folderSelect) return;
+
+    const owners = [...new Set(friendWordsPool.map(w => w.ownerUsername))];
+    ownerSelect.innerHTML = `<option value="__ALL__">Tất cả thành viên (${owners.length})</option>` +
+        owners.map(u => `<option value="${escapeAttr(u)}">@${escapeHtml(u)}</option>`).join('');
+
+    handleFriendOwnerOrFolderFilterChange(false);
+}
+
+window.handleFriendOwnerOrFolderFilterChange = function (shouldRender = true) {
+    const ownerSelect = document.getElementById('friend-owner-filter');
+    const folderSelect = document.getElementById('friend-folder-filter');
+    if (!ownerSelect || !folderSelect) return;
+
+    const selectedOwner = ownerSelect.value || '__ALL__';
+    const poolByOwner = selectedOwner === '__ALL__'
+        ? friendWordsPool
+        : friendWordsPool.filter(w => w.ownerUsername === selectedOwner);
+
+    const folderNames = [...new Set(poolByOwner.map(w => w.folderName))];
+    folderSelect.innerHTML = `<option value="__ALL__">Tất cả thư mục (${poolByOwner.length} từ)</option>` +
+        folderNames.map(fname => {
+            const totalInFolder = poolByOwner.filter(x => x.folderName === fname).length;
+            return `<option value="${escapeAttr(fname)}">${escapeHtml(fname)} (${totalInFolder} từ)</option>`;
+        }).join('');
+
+    if (shouldRender) renderFriendWordsList();
 };
 
 window.renderFriendWordsList = function () {
     const container = document.getElementById('friend-words-container');
     const counterEl = document.getElementById('friend-selected-counter');
+    const infoEl = document.getElementById('friend-current-folder-info');
     if (!container) return;
 
     if (counterEl) {
@@ -3022,20 +3114,31 @@ window.renderFriendWordsList = function () {
     }
 
     if (friendWordsPool.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Chưa có từ vựng nào trên hệ thống bạn bè.</div>`;
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Chưa có từ vựng nào từ thành viên khác trên cloud.</div>`;
         return;
     }
 
+    const ownerVal = document.getElementById('friend-owner-filter')?.value || '__ALL__';
+    const folderVal = document.getElementById('friend-folder-filter')?.value || '__ALL__';
     const q = (document.getElementById('friend-search-filter')?.value || '').toLowerCase().trim();
     const myExistingKeys = new Set(allVocab.map(w => normalizeWordKey(w.english)));
 
-    const filtered = friendWordsPool.filter(item =>
-        item.english.toLowerCase().includes(q) ||
-        item.vietnamese.toLowerCase().includes(q)
-    );
+    const filtered = friendWordsPool.filter(item => {
+        const matchOwner = ownerVal === '__ALL__' || item.ownerUsername === ownerVal;
+        const matchFolder = folderVal === '__ALL__' || item.folderName === folderVal;
+        const matchText = !q ||
+            item.english.toLowerCase().includes(q) ||
+            item.vietnamese.toLowerCase().includes(q) ||
+            item.folderName.toLowerCase().includes(q);
+        return matchOwner && matchFolder && matchText;
+    });
+
+    if (infoEl) {
+        infoEl.textContent = `Đang xem ${filtered.length} từ • Nguồn: ${ownerVal === '__ALL__' ? 'Mọi thành viên' : '@' + ownerVal} / ${folderVal === '__ALL__' ? 'Mọi thư mục' : folderVal}`;
+    }
 
     if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Không tìm thấy từ phù hợp.</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Không tìm thấy từ nào theo bộ lọc hiện tại.</div>`;
         return;
     }
 
@@ -3047,11 +3150,13 @@ window.renderFriendWordsList = function () {
                 <div class="flex items-center gap-3 min-w-0">
                     <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleFriendWordCheck('${escapeAttr(item.uid)}')" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0">
                     <div class="min-w-0">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
                             <span class="font-extrabold text-sm text-slate-900 dark:text-white font-mono-code">${escapeHtml(item.english)}</span>
-                            ${alreadyHave ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Đã có trong kho</span>` : ''}
+                            <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">@${escapeHtml(item.ownerUsername)}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold"><i class="fa-solid fa-folder mr-1"></i>${escapeHtml(item.folderName)}</span>
+                            ${alreadyHave ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Đã có</span>` : ''}
                         </div>
-                        <div class="text-xs text-slate-600 dark:text-slate-300 truncate">${escapeHtml(item.vietnamese)}</div>
+                        <div class="text-xs text-slate-600 dark:text-slate-300 truncate mt-0.5">${escapeHtml(item.vietnamese)}</div>
                     </div>
                 </div>
                 <button type="button" onclick="event.preventDefault(); speakSingle('${escapeAttr(item.english)}')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -3062,42 +3167,126 @@ window.renderFriendWordsList = function () {
 };
 
 window.toggleFriendWordCheck = function (uid) {
-    if (selectedFriendWordIds.has(uid)) {
-        selectedFriendWordIds.delete(uid);
-    } else {
-        selectedFriendWordIds.add(uid);
-    }
+    if (selectedFriendWordIds.has(uid)) selectedFriendWordIds.delete(uid);
+    else selectedFriendWordIds.add(uid);
     const counterEl = document.getElementById('friend-selected-counter');
-    if (counterEl) {
-        counterEl.textContent = `Đã chọn ${selectedFriendWordIds.size} từ`;
-    }
+    if (counterEl) counterEl.textContent = `Đã chọn ${selectedFriendWordIds.size} từ`;
 };
 
 window.toggleSelectAllFriendWords = function (shouldSelect) {
+    const ownerVal = document.getElementById('friend-owner-filter')?.value || '__ALL__';
+    const folderVal = document.getElementById('friend-folder-filter')?.value || '__ALL__';
     const q = (document.getElementById('friend-search-filter')?.value || '').toLowerCase().trim();
-    const filtered = friendWordsPool.filter(item =>
-        item.english.toLowerCase().includes(q) ||
-        item.vietnamese.toLowerCase().includes(q)
-    );
+
+    const filtered = friendWordsPool.filter(item => {
+        const matchOwner = ownerVal === '__ALL__' || item.ownerUsername === ownerVal;
+        const matchFolder = folderVal === '__ALL__' || item.folderName === folderVal;
+        const matchText = !q ||
+            item.english.toLowerCase().includes(q) ||
+            item.vietnamese.toLowerCase().includes(q) ||
+            item.folderName.toLowerCase().includes(q);
+        return matchOwner && matchFolder && matchText;
+    });
+
     filtered.forEach(item => {
         if (shouldSelect) selectedFriendWordIds.add(item.uid);
         else selectedFriendWordIds.delete(item.uid);
     });
     renderFriendWordsList();
 };
-		window.importSelectedFriendWords = function () {
-             const chosen = friendWordsPool.filter(item => selectedFriendWordIds.has(item.uid));
-             if (chosen.length === 0) {
-                 showToast('Vui lòng tích chọn ít nhất 1 từ vựng!', 'warning');
-                 return;
-             }
 
-             prepareImportWithDuplicateCheck(chosen, 'Từ vựng bạn bè', () => {
-                 selectedFriendWordIds.clear();
-                 persistAllData();
-                 renderFriendWordsList();
-             });
-         };
+window.importSelectedFriendWords = function () {
+    const chosen = friendWordsPool.filter(item => selectedFriendWordIds.has(item.uid));
+    if (chosen.length === 0) {
+        showToast('Vui lòng chọn thư mục hoặc tích chọn ít nhất 1 từ vựng!', 'warning');
+        return;
+    }
+
+    prepareImportWithDuplicateCheck(chosen, 'Copy từ gia đình', () => {
+        selectedFriendWordIds.clear();
+        persistAllData();
+        renderFriendWordsList();
+    });
+};
+
+window.renderFamilyLeaderboard = async function () {
+    const container = document.getElementById('leaderboard-list-container');
+    if (!container) return;
+
+    const myCorrect = testHistory.reduce((s, h) => s + (Number(h.correctCount) || 0), 0);
+    const myAttempts = testHistory.reduce((s, h) => s + (Number(h.totalCount) || 0), 0);
+    const myStreak = computeStudyDayStreak();
+
+    if (typeof window.syncUserStatsToLeaderboard === 'function') {
+        await window.syncUserStatsToLeaderboard({
+            totalCorrect: myCorrect,
+            totalAttempts: myAttempts,
+            studyStreak: myStreak
+        });
+    }
+
+    let rows = [];
+    if (typeof window.fetchFamilyLeaderboard === 'function') {
+        rows = await window.fetchFamilyLeaderboard();
+    }
+
+    const me = normalizeUsername(currentUsername);
+    const myAcc = myAttempts > 0 ? Math.round((myCorrect / myAttempts) * 100) : 0;
+    const myEntry = {
+        username: me || 'tony_demo',
+        display_name: me || 'tony_demo',
+        total_correct: myCorrect,
+        total_attempts: myAttempts,
+        study_streak: myStreak,
+        accuracy: myAcc
+    };
+
+    const mapByUser = new Map();
+    rows.forEach(r => {
+        const u = normalizeUsername(r.username);
+        if (!u) return;
+        const att = Number(r.total_attempts) || 0;
+        const cor = Number(r.total_correct) || 0;
+        mapByUser.set(u, {
+            username: u,
+            display_name: r.display_name || u,
+            total_correct: cor,
+            total_attempts: att,
+            study_streak: Number(r.study_streak) || 0,
+            accuracy: att > 0 ? Math.round((cor / att) * 100) : 0
+        });
+    });
+    mapByUser.set(myEntry.username, myEntry);
+
+    const ranked = [...mapByUser.values()].sort((a, b) =>
+        (b.total_correct - a.total_correct) ||
+        (b.accuracy - a.accuracy) ||
+        (b.study_streak - a.study_streak)
+    );
+
+    container.innerHTML = ranked.map((item, idx) => {
+        const rank = idx + 1;
+        const isMe = item.username === myEntry.username;
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+        return `
+            <div class="p-4 rounded-2xl border ${isMe ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50'} flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-extrabold text-base">${medal}</div>
+                    <div>
+                        <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                            <span>@${escapeHtml(item.username)}</span>
+                            ${isMe ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Bạn</span>` : ''}
+                        </div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">Chuỗi học: ${item.study_streak} ngày • Tỷ lệ đúng: ${item.accuracy}%</div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">${item.total_correct} <span class="text-xs font-bold text-slate-400">từ đúng</span></div>
+                    <div class="text-[11px] text-slate-400">${item.total_attempts} lượt ôn</div>
+                </div>
+            </div>`;
+    }).join('');
+};
 
             window.handleAddSingleWord = function (e) {
                 e.preventDefault();
@@ -3654,26 +3843,30 @@ window.renderVocabularyList = function () {
 
             // ==================== ĐIỀU HƯỚNG TAB CHÍNH & TIỆN ÍCH ====================
             window.switchMainTab = function (tabName) {
-                if (tabName !== 'review') {
-                    stopQuestionTimer();
-                    stopAutoAudioSequence();
-                }
-                ['review', 'add', 'account'].forEach(t => {
-                    document.getElementById(`section-${t}`).classList.add('hidden');
-                    const btn = document.getElementById(`nav-${t}`);
-                    if (btn) {
-                        btn.className = 'main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-indigo-600 transition';
-                    }
-                });
-                document.getElementById(`section-${tabName}`).classList.remove('hidden');
-                const activeBtn = document.getElementById(`nav-${tabName}`);
-                if (activeBtn) {
-                    activeBtn.className = 'main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow-xs transition';
-                }
-                if (tabName === 'account') {
-                    renderAccountStats();
-                }
-            };
+    if (tabName !== 'review') {
+        stopQuestionTimer();
+        stopAutoAudioSequence();
+    }
+    ['review', 'add', 'account', 'leaderboard'].forEach(t => {
+        const secEl = document.getElementById(`section-${t}`);
+        if (secEl) secEl.classList.add('hidden');
+        const btn = document.getElementById(`nav-${t}`);
+        if (btn) {
+            btn.className = 'main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-indigo-600 transition';
+        }
+    });
+    const targetSec = document.getElementById(`section-${tabName}`);
+    if (targetSec) targetSec.classList.remove('hidden');
+    const activeBtn = document.getElementById(`nav-${tabName}`);
+    if (activeBtn) {
+        activeBtn.className = 'main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow-xs transition';
+    }
+    if (tabName === 'account') {
+        renderAccountStats();
+    } else if (tabName === 'leaderboard') {
+        renderFamilyLeaderboard();
+    }
+};
 
             function getTodayFormatted() {
                 const now = new Date();
