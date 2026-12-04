@@ -3351,7 +3351,7 @@ window.importSelectedFriendWords = function () {
     });
 };
 
-window.renderFamilyLeaderboard = async function () {
+	window.renderFamilyLeaderboard = async function () {
     const container = document.getElementById('leaderboard-list-container');
     if (!container) return;
 
@@ -3398,16 +3398,6 @@ window.renderFamilyLeaderboard = async function () {
             entry.learned += 1;
         }
     });
-
-    if (me && me !== 'tony_demo' && me !== 'tonydemo') {
-        const myLearned = allVocab.filter(w => (Number(w.correctCount) || 0) > 0 || (Number(w.streak) || 0) > 0).length;
-        const curEntry = statsByUser.get(me) || { username: me, learned: 0, total: 0 };
-        statsByUser.set(me, {
-            username: me,
-            learned: Math.max(curEntry.learned, myLearned),
-            total: Math.max(curEntry.total, allVocab.length)
-        });
-    }
 
     const ranked = [...statsByUser.values()]
         .sort((a, b) => (b.learned - a.learned) || (b.total - a.total) || a.username.localeCompare(b.username));
