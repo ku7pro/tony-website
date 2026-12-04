@@ -3394,12 +3394,24 @@
                 setReviewScope('folders');
             };
 
-            window.deleteVocabWord = function (wordId) {
-                allVocab = allVocab.filter(w => w.id !== wordId);
-                persistAllData();
-                refreshAllViews();
-                showToast('Đã xóa từ vựng.', 'info');
-            };
+						window.deleteVocabWord = async function (wordId) {
+			  const targetWord = allVocab.find(w => w.id === wordId);
+			  allVocab = allVocab.filter(w => w.id !== wordId);
+			  persistAllData();
+			  refreshAllViews();
+			  showToast('Đã xóa từ vựng.', 'info');
+
+			  if (window.supabase && targetWord && targetWord.english) {
+				const { error } = await window.supabase
+				  .from('vocabulary')
+				  .delete()
+				  .eq('word', targetWord.english);
+
+				if (error) {
+				  console.error('Lỗi xóa từ trên Supabase:', error);
+				}
+			  }
+			};
 
             window.confirmDeleteFolder = function (batchId) {
                 const folder = allBatches.find(b => b.id === batchId);
@@ -3411,10 +3423,10 @@
                 document.getElementById('confirm-modal-title').textContent = `Xóa thư mục "${folderName}"?`;
                 document.getElementById('confirm-modal-desc').textContent = `Thư mục và ${wordsInFolder} từ vựng bên trong sẽ bị xóa.`;
 
-							document.getElementById('confirm-modal-ok-btn').onclick = async function () {
+				document.getElementById('confirm-modal-ok-btn').onclick = async function () {
 				const wordsToDelete = allVocab
 				.filter(w => w.batchId === batchId)
-				.map(w => w.word)
+				.map(w => w.english)
 				.filter(Boolean);
 
 				allBatches = allBatches.filter(b => b.id !== batchId);
@@ -3584,16 +3596,15 @@
  
  
  
-	<script type="module">
+<script type="module">
   import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
   const SUPABASE_URL = 'https://aalrvertiygheqaqbtuj.supabase.co'
   const SUPABASE_ANON_KEY = 'sb_publishable_kUsig3viFq-bHy9ae8y4aw_bLM6IqSw'
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  window.supabase = supabase;
+  window.supabase = supabase
 
-  // Hàm đọc toàn bộ từ vựng từ bảng vocabulary
   window.loadVocabulary = async function () {
     const { data, error } = await supabase
       .from('vocabulary')
@@ -3604,11 +3615,56 @@
       alert('Lỗi đọc từ vựng: ' + error.message)
       return []
     }
-    console.log('Danh sách từ vựng:', data)
+
+    if (Array.isArray(data) && data.length > 0 && Array.isArray(window.allVocab)) {
+      const existingMap = new Map(
+        window.allVocab.map(w => [String(w.english || '').trim().toLowerCase(), w])
+      )
+
+      data.forEach((row, idx) => {
+        const en = String(row.word || '').trim()
+        const vi = String(row.meaning || '').trim()
+        if (!en || !vi) return
+
+        const key = en.toLowerCase()
+        if (!existingMap.has(key)) {
+          window.allVocab.push({
+            id: 'sb-' + (row.id ?? idx),
+            english: en,
+            vietnamese: vi,
+            example: row.example || '',
+            note: '',
+            batchId: 'batch-supabase',
+            folderName: 'Từ vựng Supabase',
+            createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() - idx * 1000,
+            nextReview: Date.now(),
+            streak: 0,
+            wrongCount: 0,
+            correctCount: 0
+          })
+          existingMap.set(key, true)
+        }
+      })
+
+      if (Array.isArray(window.allBatches) && !window.allBatches.some(b => b.id === 'batch-supabase')) {
+        window.allBatches.unshift({
+          id: 'batch-supabase',
+          folderName: 'Từ vựng Supabase',
+          label: 'Từ vựng Supabase',
+          source: 'Supabase',
+          wordCount: data.length,
+          createdAt: Date.now()
+        })
+      }
+
+      if (typeof window.refreshAllViews === 'function') {
+        window.refreshAllViews()
+      }
+    }
+
     return data
   }
 
-  // Hàm thêm 1 từ vựng mới vào bảng vocabulary
   window.addVocabulary = async function (word, meaning, example = '') {
     const { data, error } = await supabase
       .from('vocabulary')
@@ -3619,15 +3675,11 @@
       alert('Lỗi lưu từ vựng: ' + error.message)
       return null
     }
-    console.log('Đã lưu từ mới:', data)
     return data
   }
 
-  // Tự động tải danh sách khi mở trang
   window.loadVocabulary()
 </script>
-
-<script type="module">
   import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
   const SUPABASE_URL = 'https://aalrvertiygheqaqbtuj.supabase.co'
