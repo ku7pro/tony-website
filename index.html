@@ -3437,13 +3437,16 @@
 				showToast(`Đã xóa thư mục "${folderName}".`, 'info');
 
 				if (window.supabase && wordsToDelete.length > 0) {
-			  const res = await window.supabase
-				.from('vocabulary')
-				.delete()
-				.in('word', wordsToDelete)
-				.select();
-			  console.log('KQ XOA SUPABASE:', { wordsToDelete, res });
-			}
+				  const { error } = await window.supabase
+					.from('vocabulary')
+					.delete()
+					.in('word', wordsToDelete);
+
+				  if (error) {
+					console.error('Lỗi xóa trên Supabase:', error);
+					showToast('Đã xóa trên máy nhưng lỗi khi xóa trên Supabase!', 'warning');
+				  }
+				}
 				};
                 modal.classList.remove('hidden');
             };
