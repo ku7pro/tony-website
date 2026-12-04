@@ -3060,6 +3060,7 @@ if (newRowsToInsert.length > 0) {
                 if (typeof onCompleteCallback === 'function') onCompleteCallback();
             }
 			let friendWordsPool = [];
+			let accountOwners = [];
 let selectedFriendWordIds = new Set();
 
 window.switchAddSubTab = function (tabKey) {
@@ -3102,6 +3103,15 @@ window.fetchFriendWordsFromSupabase = async function () {
     }
 
     const me = normalizeUsername(currentUsername);
+	accountOwners = [];
+const { data: accRows } = await window.supabase
+    .from('accounts')
+    .select('username');
+if (Array.isArray(accRows)) {
+    accountOwners = accRows
+        .map(r => normalizeUsername(r.username))
+        .filter(u => u && u !== me && u !== 'tony_demo' && u !== 'tonydemo');
+}
     const rows = Array.isArray(data) ? data : [];
     const otherRows = rows.filter(r => {
         const owner = normalizeUsername(r.owner_username);
@@ -3136,7 +3146,10 @@ function populateFriendOwnerAndFolderFilters() {
     const folderSelect = document.getElementById('friend-folder-filter');
     if (!ownerSelect || !folderSelect) return;
 
-    const owners = [...new Set(friendWordsPool.map(w => w.ownerUsername))];
+    const owners = [...new Set([
+    ...accountOwners,
+    ...friendWordsPool.map(w => w.ownerUsername)
+])];
     ownerSelect.innerHTML = `<option value="__ALL__">Tất cả thành viên (${owners.length})</option>` +
         owners.map(u => `<option value="${escapeAttr(u)}">@${escapeHtml(u)}</option>`).join('');
 
@@ -3192,11 +3205,6 @@ window.renderFriendWordsList = function () {
             item.folderName.toLowerCase().includes(q);
         return matchOwner && matchFolder && matchText;
     });
-		if (ownerVal !== '__ALL__' && folderVal === '__ALL__' && !q) {
-        if (infoEl) infoEl.textContent = `Thành viên @${ownerVal} • Hãy chọn thư mục ở ô bên cạnh`;
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Hãy chọn 1 thư mục của <b>@${escapeHtml(ownerVal)}</b> để xem các từ bên trong.</div>`;
-        return;
-    }
 
     if (infoEl) {
         infoEl.textContent = `Đang xem ${filtered.length} từ • Nguồn: ${ownerVal === '__ALL__' ? 'Mọi thành viên' : '@' + ownerVal} / ${folderVal === '__ALL__' ? 'Mọi thư mục' : folderVal}`;
