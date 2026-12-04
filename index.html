@@ -1065,56 +1065,80 @@
                 }
             };
 
-            window.handleUsernameAuth = function (e) {
-                e.preventDefault();
-                const usernameInput = document.getElementById('auth-username');
-                sanitizeUsernameInput(usernameInput);
-                const username = normalizeUsername(usernameInput.value);
-                const password = document.getElementById('auth-password').value;
-                const confirmPassword = document.getElementById('auth-confirm-password').value;
+			window.handleUsernameAuth = async function (e) {
+    e.preventDefault();
+    const usernameInput = document.getElementById('auth-username');
+    sanitizeUsernameInput(usernameInput);
+    const username = normalizeUsername(usernameInput.value);
+    const password = document.getElementById('auth-password').value;
+    const confirmPassword = document.getElementById('auth-confirm-password').value;
 
-                if (!isValidUsername(username)) {
-                    showToast('Tên tài khoản chỉ gồm chữ cái không dấu (a-z) và số (0-9), từ 3-30 ký tự.', 'error');
-                    return;
-                }
-                if (!password || password.length < 4) {
-                    showToast('Mật khẩu cần tối thiểu 4 ký tự.', 'error');
-                    return;
-                }
+    if (!isValidUsername(username)) {
+        showToast('Tên tài khoản chỉ gồm chữ cái không dấu (a-z) và số (0-9), từ 3-30 ký tự.', 'error');
+        return;
+    }
+    if (!password || password.length < 4) {
+        showToast('Mật khẩu cần tối thiểu 4 ký tự.', 'error');
+        return;
+    }
 
-                const accounts = getRegisteredAccounts();
+    const accounts = getRegisteredAccounts();
 
-                if (authMode === 'register') {
-                    if (password !== confirmPassword) {
-                        showToast('Mật khẩu nhập lại lần 2 không khớp!', 'error');
-                        return;
-                    }
-                    if (accounts[username]) {
-                        showToast(`Tài khoản "${username}" đã tồn tại. Vui lòng đăng nhập!`, 'warning');
-                        return;
-                    }
-                    accounts[username] = { password, createdAt: Date.now() };
-                    saveRegisteredAccounts(accounts);
+    if (authMode === 'register') {
+        if (password !== confirmPassword) {
+            showToast('Mật khẩu nhập lại lần 2 không khớp!', 'error');
+            return;
+        }
+        if (accounts[username]) {
+            showToast(`Tài khoản "${username}" đã tồn tại. Vui lòng đăng nhập!`, 'warning');
+            return;
+        }
+        accounts[username] = { password, createdAt: Date.now() };
+        saveRegisteredAccounts(accounts);
 
-                    // Đăng ký xong chuyển về tab Đăng nhập để người dùng đăng nhập vào tài khoản
-                    document.getElementById('auth-password').value = '';
-                    document.getElementById('auth-confirm-password').value = '';
-                    switchAuthMode('login');
-                    showToast(`Đăng ký thành công "${username}"! Vui lòng đăng nhập để bắt đầu.`, 'success');
-                } else {
-                    if (!accounts[username]) {
-                        showToast(`Không tìm thấy tài khoản "${username}". Hãy chuyển sang Đăng ký mới!`, 'error');
-                        return;
-                    }
-                    if (accounts[username].password !== password) {
-                        showToast('Mật khẩu không chính xác!', 'error');
-                        return;
-                    }
-                    document.getElementById('auth-password').value = '';
-                    enterAppAsUser(username, false);
-                    showToast(`Xin chào "${username}"!`, 'success');
-                }
-            };
+        if (typeof window.syncAccountToSupabase === 'function') {
+            await window.syncAccountToSupabase(username, password);
+        }
+
+        document.getElementById('auth-password').value = '';
+        document.getElementById('auth-confirm-password').value = '';
+        switchAuthMode('login');
+        showToast(`Đăng ký thành công "${username}"! Vui lòng đăng nhập để bắt đầu.`, 'success');
+    } else {
+        let localMatched = accounts[username] && accounts[username].password === password;
+        if (!localMatched && typeof window.verifyAccountOnSupabase === 'function') {
+            const remote = await window.verifyAccountOnSupabase(username, password);
+            if (remote.found && remote.matched) {
+                accounts[username] = { password, createdAt: Date.now() };
+                saveRegisteredAccounts(accounts);
+                localMatched = true;
+            } else if (remote.found && !remote.matched) {
+                showToast('Mật khẩu không chính xác!', 'error');
+                return;
+            }
+        }
+
+        if (!accounts[username] && !localMatched) {
+            showToast(`Không tìm thấy tài khoản "${username}". Hãy chuyển sang Đăng ký mới!`, 'error');
+            return;
+        }
+        if (!localMatched) {
+            showToast('Mật khẩu không chính xác!', 'error');
+            return;
+        }
+
+        if (typeof window.syncAccountToSupabase === 'function') {
+            await window.syncAccountToSupabase(username, password);
+        }
+
+        document.getElementById('auth-password').value = '';
+        enterAppAsUser(username, false);
+        if (typeof window.loadVocabulary === 'function') {
+            await window.loadVocabulary();
+        }
+        showToast(`Xin chào "${username}"!`, 'success');
+    }
+};
 
             window.handleGuestLogin = function () {
                 enterAppAsUser('tony_demo', true);
@@ -1133,6 +1157,9 @@
                 document.getElementById('account-tab-username').textContent = currentUsername;
 
                 loadUserData(seedIfEmpty);
+				if (typeof window.syncLocalVocabToSupabase === 'function') {
+			window.syncLocalVocabToSupabase(currentUsername, allVocab);
+				}
             }
 
             // ==================== GỢI Ý TỰ ĐỘNG IPA / LOẠI TỪ / VÍ DỤ ====================
@@ -4042,8 +4069,50 @@ window.renderVocabularyList = function () {
     }
     return data
   }
-
   window.loadVocabulary()
+  
+  window.syncLocalVocabToSupabase = async function (ownerUsername, vocabList) {
+    try {
+      const owner = String(ownerUsername || '').trim().toLowerCase()
+      if (!owner || owner === 'tony_demo' || !Array.isArray(vocabList) || vocabList.length === 0) return
+
+      const { data: existingRows, error } = await supabase
+        .from('vocabulary')
+        .select('word, folder_name')
+        .eq('owner_username', owner)
+
+      if (error) return
+
+      const existingPairs = new Set(
+        (existingRows || []).map(r => `${String(r.word || '').trim().toLowerCase()}||${String(r.folder_name || 'Chung').trim().toLowerCase()}`)
+      )
+
+      const toInsert = []
+      vocabList.forEach(w => {
+        const word = String(w.english || '').trim()
+        const meaning = String(w.vietnamese || '').trim()
+        const folder_name = String(w.folderName || 'Chung').trim() || 'Chung'
+        if (!word || !meaning) return
+        const key = `${word.toLowerCase()}||${folder_name.toLowerCase()}`
+        if (!existingPairs.has(key)) {
+          existingPairs.add(key)
+          toInsert.push({
+            owner_username: owner,
+            folder_name,
+            word,
+            meaning,
+            example: w.example || w.note || ''
+          })
+        }
+      })
+
+      if (toInsert.length > 0) {
+        await supabase.from('vocabulary').insert(toInsert)
+      }
+    } catch (e) {
+      console.warn('Lỗi đồng bộ từ local lên Supabase:', e)
+    }
+  }
 </script>
 
 </body>
