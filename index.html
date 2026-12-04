@@ -3346,7 +3346,6 @@ window.importSelectedFriendWords = function () {
     });
 };
 
-////
 window.renderFamilyLeaderboard = async function () {
     const container = document.getElementById('leaderboard-list-container');
     if (!container) return;
@@ -3360,15 +3359,15 @@ window.renderFamilyLeaderboard = async function () {
 
     const [{ data: accData, error: accErr }, { data: vocabData, error: vocabErr }] = await Promise.all([
         window.supabase.from('accounts').select('username'),
-        window.supabase.from('vocabulary').select('owner_username, word, correct_count, streak')
+        window.supabase.from('vocabulary').select('owner_username, word')
     ]);
 
     if (accErr) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi đọc accounts: ${escapeHtml(accErr.message)}</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi accounts: ${escapeHtml(accErr.message)}</div>`;
         return;
     }
     if (vocabErr) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi đọc vocabulary: ${escapeHtml(vocabErr.message)}</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi vocabulary: ${escapeHtml(vocabErr.message)}</div>`;
         return;
     }
 
@@ -3388,19 +3387,16 @@ window.renderFamilyLeaderboard = async function () {
         if (!statsByUser.has(owner)) {
             statsByUser.set(owner, { username: owner, learned: 0, total: 0 });
         }
-        const entry = statsByUser.get(owner);
-        entry.total += 1;
-        if ((Number(row.correct_count) || 0) > 0 || (Number(row.streak) || 0) > 0) {
-            entry.learned += 1;
-        }
+        statsByUser.get(owner).total += 1;
     });
 
     if (me && me !== 'tony_demo' && me !== 'tonydemo') {
         const myLearned = allVocab.filter(w => (Number(w.correctCount) || 0) > 0 || (Number(w.streak) || 0) > 0).length;
+        const curEntry = statsByUser.get(me) || { username: me, learned: 0, total: 0 };
         statsByUser.set(me, {
             username: me,
-            learned: Math.max(statsByUser.get(me)?.learned || 0, myLearned),
-            total: Math.max(statsByUser.get(me)?.total || 0, allVocab.length)
+            learned: myLearned,
+            total: Math.max(curEntry.total, allVocab.length)
         });
     }
 
@@ -3432,7 +3428,6 @@ window.renderFamilyLeaderboard = async function () {
             </div>`;
     }).join('');
 };
-
 
             window.handleAddSingleWord = function (e) {
                 e.preventDefault();
