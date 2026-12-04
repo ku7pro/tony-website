@@ -3192,7 +3192,15 @@ window.renderFriendWordsList = function () {
             item.folderName.toLowerCase().includes(q);
         return matchOwner && matchFolder && matchText;
     });
+		if (ownerVal !== '__ALL__' && folderVal === '__ALL__' && !q) {
+        if (infoEl) infoEl.textContent = `Thành viên @${ownerVal} • Hãy chọn thư mục ở ô bên cạnh`;
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Hãy chọn 1 thư mục của <b>@${escapeHtml(ownerVal)}</b> để xem các từ bên trong.</div>`;
+        return;
+    }
 
+    if (infoEl) {
+        infoEl.textContent = `Đang xem ${filtered.length} từ • Nguồn: ${ownerVal === '__ALL__' ? 'Mọi thành viên' : '@' + ownerVal} / ${folderVal === '__ALL__' ? 'Mọi thư mục' : folderVal}`;
+    }
     if (infoEl) {
         infoEl.textContent = `Đang xem ${filtered.length} từ • Nguồn: ${ownerVal === '__ALL__' ? 'Mọi thành viên' : '@' + ownerVal} / ${folderVal === '__ALL__' ? 'Mọi thư mục' : folderVal}`;
     }
