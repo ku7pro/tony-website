@@ -3345,6 +3345,8 @@ window.importSelectedFriendWords = function () {
         renderFriendWordsList();
     });
 };
+
+////
 window.renderFamilyLeaderboard = async function () {
     const container = document.getElementById('leaderboard-list-container');
     if (!container) return;
@@ -3361,8 +3363,12 @@ window.renderFamilyLeaderboard = async function () {
         window.supabase.from('vocabulary').select('owner_username, word, correct_count, streak')
     ]);
 
-    if (accErr && vocabErr) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi tải bảng xếp hạng!</div>`;
+    if (accErr) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi đọc accounts: ${escapeHtml(accErr.message)}</div>`;
+        return;
+    }
+    if (vocabErr) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi đọc vocabulary: ${escapeHtml(vocabErr.message)}</div>`;
         return;
     }
 
@@ -3377,7 +3383,8 @@ window.renderFamilyLeaderboard = async function () {
 
     (vocabData || []).forEach(row => {
         const owner = normalizeUsername(row.owner_username);
-        if (!owner || owner === 'tony_demo' || owner === 'tonydemo' || !row.word) return;
+        const wordText = String(row.word || '').trim();
+        if (!owner || owner === 'tony_demo' || owner === 'tonydemo' || !wordText) return;
         if (!statsByUser.has(owner)) {
             statsByUser.set(owner, { username: owner, learned: 0, total: 0 });
         }
@@ -3387,6 +3394,15 @@ window.renderFamilyLeaderboard = async function () {
             entry.learned += 1;
         }
     });
+
+    if (me && me !== 'tony_demo' && me !== 'tonydemo') {
+        const myLearned = allVocab.filter(w => (Number(w.correctCount) || 0) > 0 || (Number(w.streak) || 0) > 0).length;
+        statsByUser.set(me, {
+            username: me,
+            learned: Math.max(statsByUser.get(me)?.learned || 0, myLearned),
+            total: Math.max(statsByUser.get(me)?.total || 0, allVocab.length)
+        });
+    }
 
     const ranked = [...statsByUser.values()]
         .sort((a, b) => (b.learned - a.learned) || (b.total - a.total) || a.username.localeCompare(b.username));
