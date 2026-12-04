@@ -3411,36 +3411,29 @@
                 document.getElementById('confirm-modal-title').textContent = `Xóa thư mục "${folderName}"?`;
                 document.getElementById('confirm-modal-desc').textContent = `Thư mục và ${wordsInFolder} từ vựng bên trong sẽ bị xóa.`;
 
-                document.getElementById('confirm-modal-ok-btn').onclick = async function () {
-				  const wordsToDelete = allVocab.filter(w => w.batchId === batchId);
+							document.getElementById('confirm-modal-ok-btn').onclick = async function () {
+				const wordsToDelete = allVocab
+				.filter(w => w.batchId === batchId)
+				.map(w => w.word)
+				.filter(Boolean);
 
-				  allBatches = allBatches.filter(b => b.id !== batchId);
-				  allVocab = allVocab.filter(w => w.batchId !== batchId);
-				  persistAllData();
-				  refreshAllViews();
-				  closeConfirmModal();
-				  showToast(`Đã xóa thư mục "${folderName}".`, 'info');
+				allBatches = allBatches.filter(b => b.id !== batchId);
+				allVocab = allVocab.filter(w => w.batchId !== batchId);
+				persistAllData();
+				refreshAllViews();
+				closeConfirmModal();
+				showToast(`Đã xóa thư mục "${folderName}".`, 'info');
 
-				  if (window.supabaseClient) {
-					try {
-					  const { error: errByBatch } = await window.supabaseClient
-						.from('vocabulary')
-						.delete()
-						.eq('batch_id', batchId);
+				if (window.supabase && wordsToDelete.length > 0) {
+				const { error } = await window.supabase
+				  .from('vocabulary')
+				  .delete()
+				  .in('word', wordsToDelete);
 
-					  if (errByBatch && wordsToDelete.length > 0) {
-						const wordList = wordsToDelete.map(w => w.word).filter(Boolean);
-						if (wordList.length > 0) {
-						  await window.supabaseClient
-							.from('vocabulary')
-							.delete()
-							.in('word', wordList);
-						}
-					  }
-					} catch (e) {
-					  console.error('Lỗi xóa thư mục trên Supabase:', e);
-					}
-				  }
+				if (error) {
+				  console.error('Lỗi xóa trên Supabase:', error);
+				}
+				}
 				};
                 modal.classList.remove('hidden');
             };
@@ -3598,6 +3591,7 @@
   const SUPABASE_ANON_KEY = 'sb_publishable_kUsig3viFq-bHy9ae8y4aw_bLM6IqSw'
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  window.supabase = supabase;
 
   // Hàm đọc toàn bộ từ vựng từ bảng vocabulary
   window.loadVocabulary = async function () {
