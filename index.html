@@ -615,7 +615,220 @@
             </section>
 
             <!-- ==================== THÊM TỪ VỰNG & IMPORT EXCEL ==================== -->
-            <section id="section-add" class="hidden space-y-6">
+            <!-- ==================== THÊM TỪ VỰNG & IMPORT EXCEL ==================== -->
+<section id="section-add" class="hidden space-y-6">
+    <!-- Chọn hoặc tạo thư mục (dùng chung cho cả 3 tab) -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-folder-plus"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-slate-900 dark:text-white">Thư Mục Lưu Từ Vựng</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Chọn thư mục đích trước khi nạp từ ở các tab bên dưới</p>
+                </div>
+            </div>
+            <span id="target-folder-date-preview" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1.5 rounded-xl w-fit"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1.5">Chọn thư mục có sẵn</label>
+                <select id="target-folder-select" onchange="handleTargetFolderChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500">
+                    <option value="__NEW__">+ Tạo thư mục mới...</option>
+                </select>
+            </div>
+            <div id="new-folder-name-group">
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1.5">Tên thư mục mới <span class="text-rose-600">*</span></label>
+                <input type="text" id="new-folder-name-input" oninput="clearFolderValidationError()" placeholder="VD: Từ vựng IELTS chủ đề Công nghệ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500">
+                <p id="folder-validation-error" class="hidden text-xs font-bold text-rose-600 mt-1">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i>Vui lòng nhập tên thư mục trước khi thêm từ!
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thanh chuyển 3 tab nạp từ vựng -->
+    <div class="bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button type="button" id="addtab-btn-manual" onclick="switchAddSubTab('manual')" class="add-subtab-btn py-3 px-4 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-keyboard"></i>
+            <span>Thêm thủ công</span>
+        </button>
+        <button type="button" id="addtab-btn-list" onclick="switchAddSubTab('list')" class="add-subtab-btn py-3 px-4 rounded-xl text-xs font-extrabold bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Thêm từ danh sách</span>
+        </button>
+        <button type="button" id="addtab-btn-friends" onclick="switchAddSubTab('friends')" class="add-subtab-btn py-3 px-4 rounded-xl text-xs font-extrabold bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-user-group"></i>
+            <span>Thêm từ bạn bè</span>
+        </button>
+    </div>
+
+    <!-- TAB 1: THÊM THỦ CÔNG -->
+    <div id="add-panel-manual" class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-2xl mx-auto space-y-5">
+        <div class="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-pen-to-square"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-slate-900 dark:text-white">Thêm Từng Từ Vựng Thủ Công</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Tự động gợi ý phiên âm IPA, loại từ &amp; kiểm tra trùng lặp</p>
+            </div>
+        </div>
+
+        <form onsubmit="handleAddSingleWord(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Từ tiếng Anh <span class="text-rose-500">*</span></label>
+                    <input type="text" id="single-en" required placeholder="VD: resilient" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nghĩa tiếng Việt <span class="text-rose-500">*</span></label>
+                    <input type="text" id="single-vi" required placeholder="VD: kiên cường" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Ghi chú / Loại từ (không bắt buộc)</label>
+                <input type="text" id="single-note" placeholder="VD: Tính từ • Dùng trong IELTS Writing" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:border-indigo-500">
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>Lưu từ vựng vào thư mục</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- TAB 2: THÊM TỪ DANH SÁCH (NHẬP NHIỀU DÒNG & IMPORT EXCEL) -->
+    <div id="add-panel-list" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Cột trái: Dán danh sách nhiều dòng -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+            <div class="space-y-4">
+                <div class="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-align-left"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white">Dán Danh Sách Nhiều Dòng</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Định dạng: Từ tiếng Anh - Nghĩa tiếng Việt</p>
+                    </div>
+                </div>
+
+                <textarea id="bulk-text-input" rows="8" placeholder="Ví dụ:&#10;resilient - kiên cường&#10;adaptable - dễ thích nghi&#10;negotiate - đàm phán, thương lượng" class="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+
+            <button type="button" onclick="handleAddBulkText()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-folder-plus"></i>
+                <span>Lưu toàn bộ danh sách vào thư mục</span>
+            </button>
+        </div>
+
+        <!-- Cột phải: Import Excel -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-5">
+            <div class="space-y-4">
+                <div class="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-file-excel"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white">Import Từ File Excel</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Hỗ trợ .xlsx, .xls, .csv • Tự phát hiện từ trùng</p>
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Cấu trúc cột Excel:</span>
+                        <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> Tải file mẫu
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left bg-white dark:bg-slate-900 rounded-xl overflow-hidden border border-emerald-200 dark:border-emerald-800">
+                            <thead class="bg-emerald-100/80 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 font-bold">
+                                <tr>
+                                    <th class="px-3 py-2">Cột A: English</th>
+                                    <th class="px-3 py-2">Cột B: Vietnamese</th>
+                                    <th class="px-3 py-2">Cột C: Ghi chú</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-slate-600 dark:text-slate-300">
+                                <tr class="border-t border-emerald-100 dark:border-emerald-900">
+                                    <td class="px-3 py-1.5 font-mono">negotiate</td>
+                                    <td class="px-3 py-1.5">đàm phán, thương lượng</td>
+                                    <td class="px-3 py-1.5">Kinh doanh</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <label class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-indigo-500 mb-2"></i>
+                    <span class="text-sm font-bold text-slate-800 dark:text-white">Bấm để chọn file Excel từ máy tính</span>
+                    <span class="text-xs text-slate-400 mt-1">Hỗ trợ .xlsx, .xls, .csv</span>
+                    <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" onchange="handleExcelUpload(event)" class="hidden">
+                </label>
+            </div>
+
+            <div id="excel-preview-box" class="hidden space-y-3 bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Đã đọc <strong id="excel-row-count" class="text-indigo-600 dark:text-indigo-400">0</strong> từ:</span>
+                    <button type="button" onclick="confirmImportExcel()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition">
+                        Xác nhận lưu vào kho
+                    </button>
+                </div>
+                <div id="excel-preview-list" class="max-h-36 overflow-y-auto text-xs space-y-1 text-slate-600 dark:text-slate-300"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: THÊM TỪ BẠN BÈ -->
+    <div id="add-panel-friends" class="hidden bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-user-group"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-slate-900 dark:text-white">Lấy Từ Vựng Từ Kho Bạn Bè</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Tải danh sách từ trên hệ thống &amp; tích chọn những từ muốn học</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input type="text" id="friend-search-filter" oninput="renderFriendWordsList()" placeholder="Lọc từ / nghĩa..." class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:border-indigo-500">
+                <button type="button" onclick="fetchFriendWordsFromSupabase()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>Tải danh sách</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="friend-words-toolbar" class="hidden flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/70 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleSelectAllFriendWords(true)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 transition">
+                    Chọn tất cả
+                </button>
+                <button type="button" onclick="toggleSelectAllFriendWords(false)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition">
+                    Bỏ chọn
+                </button>
+                <span id="friend-selected-counter" class="text-xs font-bold text-slate-600 dark:text-slate-300 ml-1">Đã chọn 0 từ</span>
+            </div>
+
+            <button type="button" onclick="importSelectedFriendWords()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+                <i class="fa-solid fa-download"></i>
+                <span>Lưu từ đã chọn vào thư mục</span>
+            </button>
+        </div>
+
+        <div id="friend-words-container" class="max-h-96 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl">
+            <div class="p-8 text-center text-xs text-slate-400 space-y-2">
+                <p>Bấm nút <strong>"Tải danh sách"</strong> để xem các từ vựng hiện có từ bạn bè trên Supabase.</p>
+            </div>
+        </div>
+    </div>
+</section>
                 <!-- Chọn hoặc tạo thư mục -->
                 <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -2958,7 +3171,146 @@
 
                 if (typeof onCompleteCallback === 'function') onCompleteCallback();
             }
+			let friendWordsPool = [];
+let selectedFriendWordIds = new Set();
 
+window.switchAddSubTab = function (tabKey) {
+    const tabs = ['manual', 'list', 'friends'];
+    tabs.forEach(key => {
+        const panel = document.getElementById(`add-panel-${key}`);
+        const btn = document.getElementById(`addtab-btn-${key}`);
+        if (panel) panel.classList.toggle('hidden', key !== tabKey);
+        if (btn) {
+            btn.className = key === tabKey
+                ? 'add-subtab-btn py-3 px-4 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-2'
+                : 'add-subtab-btn py-3 px-4 rounded-xl text-xs font-extrabold bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition flex items-center justify-center gap-2';
+        }
+    });
+
+    if (tabKey === 'friends' && friendWordsPool.length === 0) {
+        fetchFriendWordsFromSupabase();
+    }
+};
+
+window.fetchFriendWordsFromSupabase = async function () {
+    const container = document.getElementById('friend-words-container');
+    if (!container) return;
+
+    if (!window.supabase) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Chưa kết nối được Supabase!</div>`;
+        return;
+    }
+
+    container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải danh sách từ bạn bè...</div>`;
+
+    const { data, error } = await window.supabase
+        .from('vocabulary')
+        .select('*')
+        .order('id', { ascending: false });
+
+    if (error) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi tải dữ liệu: ${escapeHtml(error.message)}</div>`;
+        return;
+    }
+
+    friendWordsPool = (data || []).map((row, idx) => ({
+        uid: String(row.id ?? idx),
+        english: String(row.word || '').trim(),
+        vietnamese: String(row.meaning || '').trim(),
+        note: String(row.example || '').trim()
+    })).filter(item => item.english && item.vietnamese);
+
+    selectedFriendWordIds.clear();
+    document.getElementById('friend-words-toolbar')?.classList.toggle('hidden', friendWordsPool.length === 0);
+    renderFriendWordsList();
+};
+
+window.renderFriendWordsList = function () {
+    const container = document.getElementById('friend-words-container');
+    const counterEl = document.getElementById('friend-selected-counter');
+    if (!container) return;
+
+    if (counterEl) {
+        counterEl.textContent = `Đã chọn ${selectedFriendWordIds.size} từ`;
+    }
+
+    if (friendWordsPool.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Chưa có từ vựng nào trên hệ thống bạn bè.</div>`;
+        return;
+    }
+
+    const q = (document.getElementById('friend-search-filter')?.value || '').toLowerCase().trim();
+    const myExistingKeys = new Set(allVocab.map(w => normalizeWordKey(w.english)));
+
+    const filtered = friendWordsPool.filter(item =>
+        item.english.toLowerCase().includes(q) ||
+        item.vietnamese.toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Không tìm thấy từ phù hợp.</div>`;
+        return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+        const isChecked = selectedFriendWordIds.has(item.uid);
+        const alreadyHave = myExistingKeys.has(normalizeWordKey(item.english));
+        return `
+            <label class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-indigo-50/50 dark:hover:bg-slate-800/70 cursor-pointer transition select-none">
+                <div class="flex items-center gap-3 min-w-0">
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleFriendWordCheck('${escapeAttr(item.uid)}')" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-sm text-slate-900 dark:text-white font-mono-code">${escapeHtml(item.english)}</span>
+                            ${alreadyHave ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Đã có trong kho</span>` : ''}
+                        </div>
+                        <div class="text-xs text-slate-600 dark:text-slate-300 truncate">${escapeHtml(item.vietnamese)}</div>
+                    </div>
+                </div>
+                <button type="button" onclick="event.preventDefault(); speakSingle('${escapeAttr(item.english)}')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-volume-high text-xs"></i>
+                </button>
+            </label>`;
+    }).join('');
+};
+
+window.toggleFriendWordCheck = function (uid) {
+    if (selectedFriendWordIds.has(uid)) {
+        selectedFriendWordIds.delete(uid);
+    } else {
+        selectedFriendWordIds.add(uid);
+    }
+    const counterEl = document.getElementById('friend-selected-counter');
+    if (counterEl) {
+        counterEl.textContent = `Đã chọn ${selectedFriendWordIds.size} từ`;
+    }
+};
+
+window.toggleSelectAllFriendWords = function (shouldSelect) {
+    const q = (document.getElementById('friend-search-filter')?.value || '').toLowerCase().trim();
+    const filtered = friendWordsPool.filter(item =>
+        item.english.toLowerCase().includes(q) ||
+        item.vietnamese.toLowerCase().includes(q)
+    );
+    filtered.forEach(item => {
+        if (shouldSelect) selectedFriendWordIds.add(item.uid);
+        else selectedFriendWordIds.delete(item.uid);
+    });
+    renderFriendWordsList();
+};
+
+window.importSelectedFriendWords = function () {
+    const chosen = friendWordsPool.filter(item => selectedFriendWordIds.has(item.uid));
+    if (chosen.length === 0) {
+        showToast('Vui lòng tích chọn ít nhất 1 từ vựng!', 'warning');
+        return;
+    }
+
+    prepareImportWithDuplicateCheck(chosen, 'Từ vựng bạn bè', () => {
+        selectedFriendWordIds.clear();
+        renderFriendWordsList();
+    });
+};
             window.handleAddSingleWord = function (e) {
                 e.preventDefault();
                 const en = document.getElementById('single-en').value.trim();
