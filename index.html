@@ -1147,6 +1147,7 @@
 
             function enterAppAsUser(username, seedIfEmpty = false) {
                 currentUsername = normalizeUsername(username) || 'tony_demo';
+				window.currentUsername = currentUsername;
                 try {
                     localStorage.setItem(STORAGE_KEY_CURRENT_USER, currentUsername);
                 } catch (e) {}
@@ -3074,7 +3075,7 @@ window.fetchFriendWordsFromSupabase = async function () {
     const me = normalizeUsername(currentUsername);
     const rows = Array.isArray(data) ? data : [];
     const otherRows = rows.filter(r => normalizeUsername(r.owner_username || 'tony_demo') !== me);
-    const sourceRows = otherRows.length > 0 ? otherRows : rows;
+    const sourceRows = otherRows;
 
     friendWordsPool = sourceRows.map((row, idx) => {
         const owner = normalizeUsername(row.owner_username || 'tony_demo') || 'tony_demo';
@@ -3235,101 +3236,52 @@ window.importSelectedFriendWords = function () {
         renderFriendWordsList();
     });
 };
-
-			window.renderFamilyLeaderboard = async function () {
+window.renderFamilyLeaderboard = async function () {
     const container = document.getElementById('leaderboard-list-container');
     if (!container) return;
 
-    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải bảng xếp hạng gia đình...</div>`;
+    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải bảng xếp hạng...</div>`;
 
-    const myCorrect = testHistory.reduce((s, h) => s + (Number(h.correctCount) || 0), 0);
-    const myAttempts = testHistory.reduce((s, h) => s + (Number(h.totalCount) || 0), 0);
-    const myStreak = computeStudyDayStreak();
-
-    if (typeof window.syncUserStatsToLeaderboard === 'function') {
-        await window.syncUserStatsToLeaderboard({
-            totalCorrect: myCorrect,
-            totalAttempts: myAttempts,
-            studyStreak: myStreak
-        });
-    }
-
-    let rows = [];
-    if (typeof window.fetchFamilyLeaderboard === 'function') {
-        rows = await window.fetchFamilyLeaderboard();
-    }
+    const myLearned = allVocab.filter(w =>
+        (Number(w.correctCount) || 0) > 0 || (Number(w.streak) || 0) > 0
+    ).length;
+    const myTotal = allVocab.length;
 
     const me = normalizeUsername(currentUsername);
-    const myAcc = myAttempts > 0 ? Math.round((myCorrect / myAttempts) * 100) : 0;
     const myEntry = {
         username: me || 'tony_demo',
-        display_name: me || 'tony_demo',
-        total_correct: myCorrect,
-        total_attempts: myAttempts,
-        study_streak: myStreak,
-        accuracy: myAcc
+        learned: myLearned,
+        total: myTotal
     };
 
-    const mapByUser = new Map();
+    const statsByUser = new Map();
 
-    // 1. Nạp thành viên từ family_profiles (hỗ trợ nhiều tên cột phổ biến)
-    (Array.isArray(rows) ? rows : []).forEach(r => {
-        const u = normalizeUsername(r.username || r.owner_username || r.display_name || '');
-        if (!u) return;
-        const att = Number(r.total_attempts ?? r.attempts ?? 0) || 0;
-        const cor = Number(r.total_correct ?? r.correct_count ?? r.score ?? 0) || 0;
-        mapByUser.set(u, {
-            username: u,
-            display_name: r.display_name || u,
-            total_correct: cor,
-            total_attempts: att,
-            study_streak: Number(r.study_streak ?? r.streak ?? 0) || 0,
-            accuracy: att > 0 ? Math.round((cor / att) * 100) : 0
-        });
-    });
-
-    // 2. Nạp các tài khoản đã từng tạo/đăng nhập trên trình duyệt này
-    const localAccounts = typeof getRegisteredAccounts === 'function' ? getRegisteredAccounts() : {};
-    Object.keys(localAccounts || {}).forEach(accName => {
-        const u = normalizeUsername(accName);
-        if (u && !mapByUser.has(u)) {
-            mapByUser.set(u, {
-                username: u,
-                display_name: u,
-                total_correct: 0,
-                total_attempts: 0,
-                study_streak: 0,
-                accuracy: 0
-            });
-        }
-    });
-
-    // 3. Nạp các chủ nhân từ vựng đang có trên Supabase (ví dụ @tony123)
     if (Array.isArray(friendWordsPool)) {
         friendWordsPool.forEach(item => {
             const u = normalizeUsername(item.ownerUsername);
-            if (u && !mapByUser.has(u)) {
-                mapByUser.set(u, {
-                    username: u,
-                    display_name: u,
-                    total_correct: 0,
-                    total_attempts: 0,
-                    study_streak: 0,
-                    accuracy: 0
-                });
+            if (!u) return;
+            if (!statsByUser.has(u)) {
+                statsByUser.set(u, { username: u, learned: 0, total: 0 });
             }
+            statsByUser.get(u).total += 1;
         });
     }
 
-    // 4. Cập nhật số liệu mới nhất cho tài khoản hiện tại
+    const localAccounts = typeof getRegisteredAccounts === 'function' ? getRegisteredAccounts() : {};
+    Object.keys(localAccounts || {}).forEach(accName => {
+        const u = normalizeUsername(accName);
+        if (u && !statsByUser.has(u)) {
+            statsByUser.set(u, { username: u, learned: 0, total: 0 });
+        }
+    });
+
     if (myEntry.username) {
-        mapByUser.set(myEntry.username, myEntry);
+        statsByUser.set(myEntry.username, myEntry);
     }
 
-    const ranked = [...mapByUser.values()].sort((a, b) =>
-        (b.total_correct - a.total_correct) ||
-        (b.accuracy - a.accuracy) ||
-        (b.study_streak - a.study_streak) ||
+    const ranked = [...statsByUser.values()].sort((a, b) =>
+        (b.learned - a.learned) ||
+        (b.total - a.total) ||
         a.username.localeCompare(b.username)
     );
 
@@ -3338,24 +3290,22 @@ window.importSelectedFriendWords = function () {
         const isMe = item.username === myEntry.username;
         const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
         return `
-            <div class="p-4 rounded-2xl border ${isMe ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50'} flex flex-wrap items-center justify-between gap-4">
+            <div class="p-4 rounded-2xl border ${isMe ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50'} flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-extrabold text-base">${medal}</div>
-                    <div>
-                        <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                            <span>@${escapeHtml(item.username)}</span>
-                            ${isMe ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Bạn</span>` : ''}
-                        </div>
-                        <div class="text-xs text-slate-500 dark:text-slate-400">Chuỗi học: ${item.study_streak} ngày • Tỷ lệ đúng: ${item.accuracy}%</div>
+                    <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                        <span>@${escapeHtml(item.username)}</span>
+                        ${isMe ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Bạn</span>` : ''}
                     </div>
                 </div>
                 <div class="text-right">
-                    <div class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">${item.total_correct} <span class="text-xs font-bold text-slate-400">từ đúng</span></div>
-                    <div class="text-[11px] text-slate-400">${item.total_attempts} lượt ôn</div>
+                    <div class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 font-mono-code">${item.learned} / ${item.total}</div>
+                    <div class="text-[11px] text-slate-400">Đã học / Tổng từ</div>
                 </div>
             </div>`;
     }).join('');
 };
+
 
             window.handleAddSingleWord = function (e) {
                 e.preventDefault();
@@ -4039,79 +3989,24 @@ window.renderVocabularyList = function () {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   window.supabase = supabase
 
-  window.loadVocabulary = async function () {
-    const { data, error } = await supabase
-      .from('vocabulary')
-      .select('*')
-      .order('id', { ascending: false })
-
-    if (error) {
-      alert('Lỗi đọc từ vựng: ' + error.message)
-      return []
-    }
-
-    const activeUser = String(window.currentUsername || '').trim().toLowerCase()
-    const rows = Array.isArray(data) ? data : []
-    const ownedRows = activeUser
-      ? rows.filter(r => String(r.owner_username || '').trim().toLowerCase() === activeUser)
-      : rows
-
-    if (ownedRows.length > 0 && Array.isArray(window.allVocab)) {
-      const existingMap = new Map(
-        window.allVocab.map(w => [String(w.english || '').trim().toLowerCase(), w])
-      )
-
-      let addedCount = 0
-      ownedRows.forEach((row, idx) => {
-        const en = String(row.word || '').trim()
-        const vi = String(row.meaning || '').trim()
-        const folder = String(row.folder_name || 'Từ vựng Supabase').trim() || 'Từ vựng Supabase'
-        if (!en || !vi) return
-
-        const key = en.toLowerCase()
-        if (!existingMap.has(key)) {
-          window.allVocab.push({
-            id: 'sb-' + (row.id ?? idx),
-            english: en,
-            vietnamese: vi,
-            example: row.example || '',
-            note: '',
-            batchId: 'batch-supabase',
-            folderName: folder,
-            createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now() - idx * 1000,
-            nextReview: Date.now(),
-            streak: 0,
-            wrongCount: 0,
-            correctCount: 0
-          })
-          existingMap.set(key, true)
-          addedCount++
-        }
-      })
-
-      if (addedCount > 0 && Array.isArray(window.allBatches) && !window.allBatches.some(b => b.id === 'batch-supabase')) {
-        window.allBatches.unshift({
-          id: 'batch-supabase',
-          folderName: 'Từ vựng Supabase',
-          label: 'Từ vựng Supabase',
-          source: 'Supabase',
-          wordCount: addedCount,
-          createdAt: Date.now()
-        })
-      }
-
-      if (addedCount > 0 && typeof window.refreshAllViews === 'function') {
-        window.refreshAllViews()
-      }
-    }
-
-    return ownedRows
+		window.loadVocabulary = async function () {
+    // Không tự động nhồi từ vựng của Supabase vào kho cá nhân của tài khoản đang đăng nhập.
+    // Từ vựng của người thân chỉ được xem/copy có chọn lọc trong tab "Thêm từ bạn bè".
+    return []
   }
 
-  window.addVocabulary = async function (word, meaning, example = '') {
+  window.addVocabulary = async function (word, meaning, example = '', folderName = 'Chung') {
+    const owner = String(window.currentUsername || '').trim().toLowerCase() || 'tony_demo'
+    const folder = String(folderName || 'Chung').trim() || 'Chung'
     const { data, error } = await supabase
       .from('vocabulary')
-      .insert([{ word, meaning, example }])
+      .insert([{
+        owner_username: owner,
+        folder_name: folder,
+        word,
+        meaning,
+        example
+      }])
       .select()
 
     if (error) {
