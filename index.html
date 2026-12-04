@@ -3411,14 +3411,37 @@
                 document.getElementById('confirm-modal-title').textContent = `Xóa thư mục "${folderName}"?`;
                 document.getElementById('confirm-modal-desc').textContent = `Thư mục và ${wordsInFolder} từ vựng bên trong sẽ bị xóa.`;
 
-                document.getElementById('confirm-modal-ok-btn').onclick = function () {
-                    allBatches = allBatches.filter(b => b.id !== batchId);
-                    allVocab = allVocab.filter(w => w.batchId !== batchId);
-                    persistAllData();
-                    refreshAllViews();
-                    closeConfirmModal();
-                    showToast(`Đã xóa thư mục "${folderName}".`, 'info');
-                };
+                document.getElementById('confirm-modal-ok-btn').onclick = async function () {
+				  const wordsToDelete = allVocab.filter(w => w.batchId === batchId);
+
+				  allBatches = allBatches.filter(b => b.id !== batchId);
+				  allVocab = allVocab.filter(w => w.batchId !== batchId);
+				  persistAllData();
+				  refreshAllViews();
+				  closeConfirmModal();
+				  showToast(`Đã xóa thư mục "${folderName}".`, 'info');
+
+				  if (window.supabaseClient) {
+					try {
+					  const { error: errByBatch } = await window.supabaseClient
+						.from('vocabulary')
+						.delete()
+						.eq('batch_id', batchId);
+
+					  if (errByBatch && wordsToDelete.length > 0) {
+						const wordList = wordsToDelete.map(w => w.word).filter(Boolean);
+						if (wordList.length > 0) {
+						  await window.supabaseClient
+							.from('vocabulary')
+							.delete()
+							.in('word', wordList);
+						}
+					  }
+					} catch (e) {
+					  console.error('Lỗi xóa thư mục trên Supabase:', e);
+					}
+				  }
+				};
                 modal.classList.remove('hidden');
             };
 
