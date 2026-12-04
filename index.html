@@ -210,15 +210,6 @@
                     </button>
                 </form>
 
-                <div class="relative my-6">
-                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200 dark:border-slate-800"></div></div>
-                    <div class="relative flex justify-center text-xs"><span class="px-3 bg-white dark:bg-slate-900 text-slate-400 font-medium">Hoặc vào nhanh bản xem thử</span></div>
-                </div>
-
-                <button type="button" onclick="handleGuestLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-bolt text-amber-500"></i>
-                    <span>Vào dùng thử ngay (Có sẵn từ vựng mẫu)</span>
-                </button>
             </div>
         </div>
     </div>
@@ -239,7 +230,7 @@
                         </div>
                         <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
                             <span class="font-bold uppercase tracking-wide text-slate-400">TÊN TÀI KHOẢN:</span>
-                            <span id="header-account-name" class="truncate font-extrabold text-indigo-600 dark:text-indigo-400">tony_demo</span>
+                            <span id="header-account-name" class="truncate font-extrabold text-indigo-600 dark:text-indigo-400"></span>
                         </div>
                     </div>
                 </div>
@@ -789,7 +780,7 @@
                         </div>
                         <div>
                             <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">TÊN TÀI KHOẢN</div>
-                            <div id="account-tab-username" class="text-xl font-extrabold text-slate-900 dark:text-white font-mono-code">tony_demo</div>
+                            <div id="account-tab-username" class="text-xl font-extrabold text-slate-900 dark:text-white font-mono-code"></div>
                         </div>
                     </div>
 
@@ -912,7 +903,7 @@
             const STORAGE_KEY_VOICE_MODE = 'vocabtony_voice_mode_v2';
             const STORAGE_KEY_THEME = 'vocabtony_theme_v2';
 
-            let currentUsername = 'tony_demo';
+            let currentUsername = '';
             let authMode = 'login';
             let allVocab = [];
             let allBatches = [];
@@ -1011,13 +1002,16 @@
             };
 
             function getUserStorageKeys(username) {
-                const safeUser = normalizeUsername(username) || 'tony_demo';
-                return {
-                    vocab: `vocabtony_v2_u_${safeUser}_vocab`,
-                    batches: `vocabtony_v2_u_${safeUser}_batches`,
-                    history: `vocabtony_v2_u_${safeUser}_history`
-                };
-            }
+    const safeUser = normalizeUsername(username);
+    if (!safeUser) {
+        return { vocab: '', batches: '', history: '' };
+    }
+    return {
+        vocab: `vocabtony_v2_u_${safeUser}_vocab`,
+        batches: `vocabtony_v2_u_${safeUser}_batches`,
+        history: `vocabtony_v2_u_${safeUser}_history`
+    };
+}
 
             function getRegisteredAccounts() {
                 try {
@@ -1132,7 +1126,7 @@
         }
 
         document.getElementById('auth-password').value = '';
-        enterAppAsUser(username, false);
+        enterAppAsUser(username);
         if (typeof window.loadVocabulary === 'function') {
             await window.loadVocabulary();
         }
@@ -1141,27 +1135,45 @@
 };
 
             window.handleGuestLogin = function () {
-                enterAppAsUser('tony_demo', true);
-                showToast('Đã vào bản xem thử với bộ từ vựng mẫu!', 'success');
-            };
+    currentUsername = '';
+    window.currentUsername = '';
+    try {
+        localStorage.removeItem(STORAGE_KEY_CURRENT_USER);
+    } catch (e) {}
 
-            function enterAppAsUser(username, seedIfEmpty = false) {
-                currentUsername = normalizeUsername(username) || 'tony_demo';
-				window.currentUsername = currentUsername;
-                try {
-                    localStorage.setItem(STORAGE_KEY_CURRENT_USER, currentUsername);
-                } catch (e) {}
+    document.getElementById('app-screen')?.classList.add('hidden');
+    document.getElementById('auth-screen')?.classList.remove('hidden');
 
-                document.getElementById('auth-screen').classList.add('hidden');
-                document.getElementById('app-screen').classList.remove('hidden');
-                document.getElementById('header-account-name').textContent = currentUsername;
-                document.getElementById('account-tab-username').textContent = currentUsername;
+    if (typeof showToast === 'function') {
+        showToast('Chế độ dùng thử đã tắt. Vui lòng đăng nhập tài khoản thật!', 'info');
+    }
+};
 
-                loadUserData(seedIfEmpty);
-				if (typeof window.syncLocalVocabToSupabase === 'function') {
-			window.syncLocalVocabToSupabase(currentUsername, allVocab);
-				}
-            }
+				function enterAppAsUser(username) {
+    const cleanUser = normalizeUsername(username);
+    if (!cleanUser || cleanUser === 'tony_demo' || cleanUser === 'tonydemo') {
+        currentUsername = '';
+        window.currentUsername = '';
+        try { localStorage.removeItem(STORAGE_KEY_CURRENT_USER); } catch (e) {}
+        document.getElementById('app-screen')?.classList.add('hidden');
+        document.getElementById('auth-screen')?.classList.remove('hidden');
+        return;
+    }
+
+    currentUsername = cleanUser;
+    window.currentUsername = currentUsername;
+    try { localStorage.setItem(STORAGE_KEY_CURRENT_USER, currentUsername); } catch (e) {}
+
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app-screen').classList.remove('hidden');
+    document.getElementById('header-account-name').textContent = currentUsername;
+    document.getElementById('account-tab-username').textContent = currentUsername;
+
+    loadUserData();
+    if (typeof window.syncLocalVocabToSupabase === 'function') {
+        window.syncLocalVocabToSupabase(currentUsername, allVocab);
+    }
+}
 
             // ==================== GỢI Ý TỰ ĐỘNG IPA / LOẠI TỪ / VÍ DỤ ====================
             const BUILTIN_LEXICON = {
@@ -1278,7 +1290,7 @@
                 } catch (e) {}
             }
 
-            function loadUserData(seedIfEmpty = true) {
+            function loadUserData(seedIfEmpty = false) {
                 try {
                     const keys = getUserStorageKeys(currentUsername);
                     const savedVocab = JSON.parse(localStorage.getItem(keys.vocab) || 'null');
@@ -2946,7 +2958,7 @@
                 commitWordsToStorage(target, sourceTitle, uniqueNew, duplicates, action, onCompleteCallback);
             };
 
-            function commitWordsToStorage(target, sourceTitle, uniqueNew, duplicates, dupAction, onCompleteCallback) {
+            async function commitWordsToStorage(target, sourceTitle, uniqueNew, duplicates, dupAction, onCompleteCallback) {
                 let mergedCount = 0;
 
                 if (dupAction === 'merge' && duplicates.length > 0) {
@@ -3016,7 +3028,28 @@
 
                 persistAllData();
                 refreshAllViews();
+				if (mergedCount > 0 && window.supabase && currentUsername) {
+    const owner = normalizeUsername(currentUsername);
+    const mergedKeys = new Set(duplicates.map(d => normalizeWordKey(d.incoming.english)).filter(Boolean));
+    const mergedItems = allVocab.filter(w => mergedKeys.has(normalizeWordKey(w.english)));
 
+    for (const item of mergedItems) {
+        const folder = String(item.folderName || 'Chung').trim() || 'Chung';
+        const { error } = await window.supabase
+            .from('vocabulary')
+            .update({
+                meaning: item.vietnamese,
+                example: item.example || item.note || ''
+            })
+            .eq('owner_username', owner)
+            .eq('word', item.english)
+            .eq('folder_name', folder);
+
+        if (error) {
+            console.warn('Lỗi cập nhật từ gộp trên Supabase:', error);
+        }
+    }
+}
                 if (target.mode === 'new' && uniqueNew.length > 0) {
                     const newInput = document.getElementById('new-folder-name-input');
                     if (newInput) newInput.value = '';
@@ -3074,11 +3107,14 @@ window.fetchFriendWordsFromSupabase = async function () {
 
     const me = normalizeUsername(currentUsername);
     const rows = Array.isArray(data) ? data : [];
-    const otherRows = rows.filter(r => normalizeUsername(r.owner_username || 'tony_demo') !== me);
+    const otherRows = rows.filter(r => {
+        const owner = normalizeUsername(r.owner_username);
+        return owner && owner !== me && owner !== 'tony_demo' && owner !== 'tonydemo';
+    });
     const sourceRows = otherRows;
 
     friendWordsPool = sourceRows.map((row, idx) => {
-        const owner = normalizeUsername(row.owner_username || 'tony_demo') || 'tony_demo';
+        const owner = normalizeUsername(row.owner_username);
         const folder = String(row.folder_name || 'Chung').trim() || 'Chung';
         return {
             uid: String(row.id ?? idx),
@@ -3236,47 +3272,51 @@ window.importSelectedFriendWords = function () {
         renderFriendWordsList();
     });
 };
-window.renderFamilyLeaderboard = async function () {
+
+			window.renderFamilyLeaderboard = async function () {
     const container = document.getElementById('leaderboard-list-container');
     if (!container) return;
 
     container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải bảng xếp hạng...</div>`;
 
+    const me = normalizeUsername(currentUsername);
     const myLearned = allVocab.filter(w =>
         (Number(w.correctCount) || 0) > 0 || (Number(w.streak) || 0) > 0
     ).length;
     const myTotal = allVocab.length;
-
-    const me = normalizeUsername(currentUsername);
-    const myEntry = {
-        username: me || 'tony_demo',
-        learned: myLearned,
-        total: myTotal
-    };
+    const myEntry = { username: me || 'ban', learned: myLearned, total: myTotal };
 
     const statsByUser = new Map();
 
-    if (Array.isArray(friendWordsPool)) {
-        friendWordsPool.forEach(item => {
-            const u = normalizeUsername(item.ownerUsername);
-            if (!u) return;
-            if (!statsByUser.has(u)) {
-                statsByUser.set(u, { username: u, learned: 0, total: 0 });
-            }
-            statsByUser.get(u).total += 1;
-        });
+    if (window.supabase) {
+        const { data, error } = await window.supabase
+            .from('vocabulary')
+            .select('owner_username, word');
+
+        if (!error && Array.isArray(data)) {
+            const wordsByUser = new Map();
+            data.forEach(row => {
+                const owner = normalizeUsername(row.owner_username);
+                if (!owner || owner === 'tony_demo' || owner === 'tonydemo') return;
+                if (!wordsByUser.has(owner)) wordsByUser.set(owner, new Set());
+                if (row.word) wordsByUser.get(owner).add(String(row.word).trim().toLowerCase());
+            });
+            wordsByUser.forEach((wordSet, owner) => {
+                statsByUser.set(owner, { username: owner, learned: 0, total: wordSet.size });
+            });
+        }
     }
 
     const localAccounts = typeof getRegisteredAccounts === 'function' ? getRegisteredAccounts() : {};
     Object.keys(localAccounts || {}).forEach(accName => {
         const u = normalizeUsername(accName);
-        if (u && !statsByUser.has(u)) {
+        if (u && u !== 'tony_demo' && u !== 'tonydemo' && !statsByUser.has(u)) {
             statsByUser.set(u, { username: u, learned: 0, total: 0 });
         }
     });
 
-    if (myEntry.username) {
-        statsByUser.set(myEntry.username, myEntry);
+    if (me && me !== 'tony_demo' && me !== 'tonydemo') {
+        statsByUser.set(me, myEntry);
     }
 
     const ranked = [...statsByUser.values()].sort((a, b) =>
@@ -3285,9 +3325,14 @@ window.renderFamilyLeaderboard = async function () {
         a.username.localeCompare(b.username)
     );
 
+    if (ranked.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu xếp hạng.</div>`;
+        return;
+    }
+
     container.innerHTML = ranked.map((item, idx) => {
         const rank = idx + 1;
-        const isMe = item.username === myEntry.username;
+        const isMe = item.username === me;
         const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
         return `
             <div class="p-4 rounded-2xl border ${isMe ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50'} flex items-center justify-between gap-4">
@@ -3773,24 +3818,26 @@ window.renderVocabularyList = function () {
                 setReviewScope('folders');
             };
 
-						window.deleteVocabWord = async function (wordId) {
-			  const targetWord = allVocab.find(w => w.id === wordId);
-			  allVocab = allVocab.filter(w => w.id !== wordId);
-			  persistAllData();
-			  refreshAllViews();
-			  showToast('Đã xóa từ vựng.', 'info');
+			window.deleteVocabWord = async function (wordId) {
+    const targetWord = allVocab.find(w => w.id === wordId);
+    const owner = normalizeUsername(currentUsername);
+    allVocab = allVocab.filter(w => w.id !== wordId);
+    persistAllData();
+    refreshAllViews();
+    showToast('Đã xóa từ vựng.', 'info');
 
-			  if (window.supabase && targetWord && targetWord.english) {
-				const { error } = await window.supabase
-				  .from('vocabulary')
-				  .delete()
-				  .eq('word', targetWord.english);
+    if (window.supabase && targetWord && targetWord.english && owner) {
+        const { error } = await window.supabase
+            .from('vocabulary')
+            .delete()
+            .eq('owner_username', owner)
+            .eq('word', targetWord.english);
 
-				if (error) {
-				  console.error('Lỗi xóa từ trên Supabase:', error);
-				}
-			  }
-			};
+        if (error) {
+            console.error('Lỗi xóa từ trên Supabase:', error);
+        }
+    }
+};
 
             window.confirmDeleteFolder = function (batchId) {
                 const folder = allBatches.find(b => b.id === batchId);
@@ -3802,31 +3849,33 @@ window.renderVocabularyList = function () {
                 document.getElementById('confirm-modal-title').textContent = `Xóa thư mục "${folderName}"?`;
                 document.getElementById('confirm-modal-desc').textContent = `Thư mục và ${wordsInFolder} từ vựng bên trong sẽ bị xóa.`;
 
-				document.getElementById('confirm-modal-ok-btn').onclick = async function () {
-				const wordsToDelete = allVocab
-				.filter(w => w.batchId === batchId)
-				.map(w => w.english)
-				.filter(Boolean);
+			document.getElementById('confirm-modal-ok-btn').onclick = async function () {
+    const owner = normalizeUsername(currentUsername);
+    const wordsToDelete = allVocab
+        .filter(w => w.batchId === batchId)
+        .map(w => w.english)
+        .filter(Boolean);
 
-				allBatches = allBatches.filter(b => b.id !== batchId);
-				allVocab = allVocab.filter(w => w.batchId !== batchId);
-				persistAllData();
-				refreshAllViews();
-				closeConfirmModal();
-				showToast(`Đã xóa thư mục "${folderName}".`, 'info');
+    allBatches = allBatches.filter(b => b.id !== batchId);
+    allVocab = allVocab.filter(w => w.batchId !== batchId);
+    persistAllData();
+    refreshAllViews();
+    closeConfirmModal();
+    showToast(`Đã xóa thư mục "${folderName}".`, 'info');
 
-				if (window.supabase && wordsToDelete.length > 0) {
-				  const { error } = await window.supabase
-					.from('vocabulary')
-					.delete()
-					.in('word', wordsToDelete);
+    if (window.supabase && wordsToDelete.length > 0 && owner) {
+        const { error } = await window.supabase
+            .from('vocabulary')
+            .delete()
+            .eq('owner_username', owner)
+            .in('word', wordsToDelete);
 
-				  if (error) {
-					console.error('Lỗi xóa trên Supabase:', error);
-					showToast('Đã xóa trên máy nhưng lỗi khi xóa trên Supabase!', 'warning');
-				  }
-				}
-				};
+        if (error) {
+            console.error('Lỗi xóa trên Supabase:', error);
+            showToast('Đã xóa trên máy nhưng lỗi khi xóa trên Supabase!', 'warning');
+        }
+    }
+};
                 modal.classList.remove('hidden');
             };
 
@@ -3971,8 +4020,16 @@ window.renderVocabularyList = function () {
                 syncVoiceModeUI(false);
                 setQuizMode('random');
 
-                const savedUser = normalizeUsername(localStorage.getItem(STORAGE_KEY_CURRENT_USER) || 'tony_demo');
-                enterAppAsUser(savedUser, savedUser === 'tony_demo');
+              const savedUser = normalizeUsername(localStorage.getItem(STORAGE_KEY_CURRENT_USER));
+if (savedUser && savedUser !== 'tony_demo' && savedUser !== 'tonydemo') {
+    enterAppAsUser(savedUser);
+} else {
+    currentUsername = '';
+    window.currentUsername = '';
+    try { localStorage.removeItem(STORAGE_KEY_CURRENT_USER); } catch (e) {}
+    document.getElementById('app-screen')?.classList.add('hidden');
+    document.getElementById('auth-screen')?.classList.remove('hidden');
+}
             });
         })();
     </script>
@@ -3995,32 +4052,41 @@ window.renderVocabularyList = function () {
     return []
   }
 
-  window.addVocabulary = async function (word, meaning, example = '', folderName = 'Chung') {
-    const owner = String(window.currentUsername || '').trim().toLowerCase() || 'tony_demo'
-    const folder = String(folderName || 'Chung').trim() || 'Chung'
+window.addVocabulary = async function (word, meaning, example = '', folderName = 'Chung') {
+    const owner = String(window.currentUsername || '').trim().toLowerCase();
+    if (!owner || owner === 'tony_demo' || owner === 'tonydemo') {
+        if (typeof showToast === 'function') {
+            showToast('Vui lòng đăng nhập tài khoản thật trước khi lưu từ vựng!', 'warning');
+        }
+        return null;
+    }
+
+    const folder = String(folderName || 'Chung').trim() || 'Chung';
     const { data, error } = await supabase
-      .from('vocabulary')
-      .insert([{
-        owner_username: owner,
-        folder_name: folder,
-        word,
-        meaning,
-        example
-      }])
-      .select()
+        .from('vocabulary')
+        .insert([{
+            owner_username: owner,
+            folder_name: folder,
+            word,
+            meaning,
+            example
+        }])
+        .select();
 
     if (error) {
-      alert('Lỗi lưu từ vựng: ' + error.message)
-      return null
+        if (typeof showToast === 'function') {
+            showToast('Lỗi lưu từ vựng: ' + error.message, 'error');
+        }
+        return null;
     }
-    return data
-  }
+    return data;
+};
   window.loadVocabulary()
   
   window.syncLocalVocabToSupabase = async function (ownerUsername, vocabList) {
     try {
       const owner = String(ownerUsername || '').trim().toLowerCase()
-      if (!owner || owner === 'tony_demo' || !Array.isArray(vocabList) || vocabList.length === 0) return
+      if (!owner || owner === 'tony_demo' || owner === 'tonydemo' || !Array.isArray(vocabList) || vocabList.length === 0) return
 
       const { data: existingRows, error } = await supabase
         .from('vocabulary')
