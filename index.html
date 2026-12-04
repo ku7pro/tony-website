@@ -615,11 +615,143 @@
             </section>
 
             <!-- ==================== THÊM TỪ VỰNG & IMPORT EXCEL ==================== -->
-            <!-- ==================== THÊM TỪ VỰNG & IMPORT EXCEL ==================== -->
-<section id="section-add" class="hidden space-y-6">
-    <!-- Chọn hoặc tạo thư mục (dùng chung cho cả 3 tab) -->
-   
+          <!-- ==================== THÊM TỪ VỰNG & IMPORT EXCEL ==================== -->
+            <section id="section-add" class="hidden space-y-6">
+                <!-- Chọn hoặc tạo thư mục (dùng chung cho cả 3 tab) -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">
+                                <i class="fa-solid fa-folder-plus text-indigo-600 dark:text-indigo-400 mr-2"></i>Thư Mục Lưu Từ Vựng
+                            </h2>
+                            <p id="target-folder-date-preview" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                        </div>
+                    </div>
 
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1.5">Chọn thư mục có sẵn hoặc tạo mới</label>
+                            <select id="target-folder-select" onchange="handleTargetFolderChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500">
+                                <option value="__NEW__">+ Tạo thư mục mới...</option>
+                            </select>
+                        </div>
+
+                        <div id="new-folder-name-group">
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1.5">
+                                Tên thư mục mới <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="new-folder-name-input" oninput="clearFolderValidationError()" placeholder="VD: Từ vựng TOEIC, Tiếng Anh giao tiếp..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500">
+                            <p id="folder-validation-error" class="hidden text-xs font-bold text-rose-600 dark:text-rose-400 mt-1">
+                                <i class="fa-solid fa-circle-exclamation mr-1"></i>Vui lòng nhập tên thư mục trước khi lưu từ vựng.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Tab con: Thêm thủ công / Thêm từ danh sách / Thêm từ bạn bè -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button type="button" id="addtab-btn-manual" onclick="switchAddSubTab('manual')" class="add-subtab-btn py-3 px-4 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-pen-to-square"></i> Thêm thủ công
+                        </button>
+                        <button type="button" id="addtab-btn-list" onclick="switchAddSubTab('list')" class="add-subtab-btn py-3 px-4 rounded-xl text-xs font-extrabold bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-excel"></i> Thêm từ danh sách
+                        </button>
+                        <button type="button" id="addtab-btn-friends" onclick="switchAddSubTab('friends')" class="add-subtab-btn py-3 px-4 rounded-xl text-xs font-extrabold bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-user-group"></i> Thêm từ bạn bè
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: THÊM THỦ CÔNG -->
+                    <div id="add-panel-manual" class="space-y-4">
+                        <form onsubmit="handleAddSingleWord(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1.5">Từ tiếng Anh <span class="text-rose-500">*</span></label>
+                                <input type="text" id="single-en" required placeholder="VD: negotiate" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono-code font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1.5">Nghĩa tiếng Việt <span class="text-rose-500">*</span></label>
+                                <input type="text" id="single-vi" required placeholder="VD: đàm phán, thương lượng" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase mb-1.5">Ghi chú (tùy chọn)</label>
+                                <input type="text" id="single-note" placeholder="VD: Kinh doanh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div class="md:col-span-3 flex justify-end">
+                                <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition flex items-center gap-2">
+                                    <i class="fa-solid fa-plus"></i> Lưu từ vựng
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- TAB 2: THÊM TỪ DANH SÁCH (TEXT NHANH & IMPORT EXCEL) -->
+                    <div id="add-panel-list" class="hidden grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Nhập nhanh nhiều dòng -->
+                        <div class="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                            <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">
+                                <i class="fa-solid fa-align-left text-indigo-500 mr-1.5"></i>Nhập nhanh nhiều dòng
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Mỗi dòng 1 từ theo định dạng: <code class="font-mono-code">Từ tiếng Anh - Nghĩa tiếng Việt</code> (có thể thêm <code class="font-mono-code">- Ghi chú</code>).</p>
+                            <textarea id="bulk-text-input" rows="6" placeholder="accomplish - hoàn thành, đạt được - Mục tiêu&#10;sustainable - bền vững - Môi trường" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-mono-code text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500"></textarea>
+                            <button type="button" onclick="handleAddBulkText()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition flex items-center gap-2">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Thêm danh sách từ
+                            </button>
+                        </div>
+
+                        <!-- Import từ file Excel -->
+                        <div class="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                            <div class="flex items-center justify-between flex-wrap gap-2">
+                                <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">
+                                    <i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i>Import file Excel (.xlsx, .xls, .csv)
+                                </h3>
+                                <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-download"></i> Tải file mẫu
+                                </button>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Cột A: Từ tiếng Anh • Cột B: Nghĩa tiếng Việt • Cột C: Ghi chú.</p>
+
+                            <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="block w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+
+                            <div id="excel-preview-box" class="hidden p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-3">
+                                <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+                                    Đã đọc được <span id="excel-row-count" class="text-indigo-600 dark:text-indigo-400">0</span> từ vựng:
+                                </div>
+                                <div id="excel-preview-list" class="max-h-36 overflow-y-auto text-xs space-y-1"></div>
+                                <button type="button" onclick="confirmImportExcel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-check"></i> Xác nhận lưu vào thư mục
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: THÊM TỪ BẠN BÈ -->
+                    <div id="add-panel-friends" class="hidden space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <span id="friend-selected-counter" class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold">Đã chọn 0 từ</span>
+                            <button type="button" onclick="fetchFriendWordsFromSupabase()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate"></i> Tải lại danh sách
+                            </button>
+                        </div>
+
+                        <div id="friend-words-toolbar" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <input type="text" id="friend-search-filter" oninput="renderFriendWordsList()" placeholder="Tìm từ hoặc nghĩa trong danh sách bạn bè..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:border-indigo-500">
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" onclick="toggleSelectAllFriendWords(true)" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-indigo-600 transition">Chọn tất cả</button>
+                                <button type="button" onclick="toggleSelectAllFriendWords(false)" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-rose-600 transition">Bỏ chọn</button>
+                            </div>
+                        </div>
+
+                        <div id="friend-words-container" class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl"></div>
+
+                        <div class="flex justify-end">
+                            <button type="button" onclick="importSelectedFriendWords()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-file-import"></i> Nhập các từ đã chọn vào thư mục
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
             <!-- ==================== MỤC TÀI KHOẢN (THÔNG TIN, DANH SÁCH TỪ, LỊCH SỬ, THỐNG KÊ) ==================== -->
             <section id="section-account" class="hidden space-y-6">
                 <!-- Thẻ thông tin tài khoản gọn gàng -->
