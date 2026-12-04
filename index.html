@@ -3350,82 +3350,81 @@ window.importSelectedFriendWords = function () {
         renderFriendWordsList();
     });
 };
+window.renderFamilyLeaderboard = async function () {
+  const container = document.getElementById('leaderboard-list-container');
+  if (!container) return;
 
-	window.renderFamilyLeaderboard = async function () {
-    const container = document.getElementById('leaderboard-list-container');
-    if (!container) return;
+  container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải bảng xếp hạng...</div>`;
 
-    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải bảng xếp hạng...</div>`;
+  if (!window.supabase) {
+    container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Chưa kết nối được Supabase!</div>`;
+    return;
+  }
 
-    if (!window.supabase) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Chưa kết nối được Supabase!</div>`;
-        return;
+  const [{ data: accData, error: accErr }, { data: vocabData, error: vocabErr }] = await Promise.all([
+    window.supabase.from('accounts').select('username'),
+    window.supabase.from('vocabulary').select('owner_username, word, correct_count, streak')
+  ]);
+
+  if (accErr || vocabErr) {
+    const msg = (accErr || vocabErr).message;
+    container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi tải bảng xếp hạng: ${escapeHtml(msg)}</div>`;
+    return;
+  }
+
+  const me = normalizeUsername(currentUsername);
+  const statsByUser = new Map();
+
+  (accData || []).forEach(acc => {
+    const u = normalizeUsername(acc.username);
+    if (!u || u === 'tony_demo' || u === 'tonydemo') return;
+    statsByUser.set(u, { username: u, learned: 0, total: 0 });
+  });
+
+  (vocabData || []).forEach(row => {
+    const owner = normalizeUsername(row.owner_username);
+    const wordText = String(row.word || '').trim();
+    if (!owner || owner === 'tony_demo' || owner === 'tonydemo' || !wordText) return;
+
+    if (!statsByUser.has(owner)) {
+      statsByUser.set(owner, { username: owner, learned: 0, total: 0 });
     }
+    const entry = statsByUser.get(owner);
+    entry.total += 1;
 
-    const [{ data: accData, error: accErr }, { data: vocabData, error: vocabErr }] = await Promise.all([
-        window.supabase.from('accounts').select('username'),
-        window.supabase.from('vocabulary').select('owner_username, word, correct_count, streak')
-    ]);
-
-    if (accErr) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi accounts: ${escapeHtml(accErr.message)}</div>`;
-        return;
+    if ((Number(row.correct_count) || 0) > 0 || (Number(row.streak) || 0) > 0) {
+      entry.learned += 1;
     }
-    if (vocabErr) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-rose-500 font-bold">Lỗi vocabulary: ${escapeHtml(vocabErr.message)}</div>`;
-        return;
-    }
+  });
 
-    const me = normalizeUsername(currentUsername);
-    const statsByUser = new Map();
+  const ranked = [...statsByUser.values()].sort(
+    (a, b) => (b.learned - a.learned) || (b.total - a.total) || a.username.localeCompare(b.username)
+  );
 
-    (accData || []).forEach(acc => {
-        const u = normalizeUsername(acc.username);
-        if (!u || u === 'tony_demo' || u === 'tonydemo') return;
-        statsByUser.set(u, { username: u, learned: 0, total: 0 });
-    });
+  if (ranked.length === 0) {
+    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Chưa có thành viên nào trên hệ thống.</div>`;
+    return;
+  }
 
-    (vocabData || []).forEach(row => {
-        const owner = normalizeUsername(row.owner_username);
-        const wordText = String(row.word || '').trim();
-        if (!owner || owner === 'tony_demo' || owner === 'tonydemo' || !wordText) return;
-        if (!statsByUser.has(owner)) {
-            statsByUser.set(owner, { username: owner, learned: 0, total: 0 });
-        }
-        const entry = statsByUser.get(owner);
-        entry.total += 1;
-        if ((Number(row.correct_count) || 0) > 0 || (Number(row.streak) || 0) > 0) {
-            entry.learned += 1;
-        }
-    });
-
-    const ranked = [...statsByUser.values()]
-        .sort((a, b) => (b.learned - a.learned) || (b.total - a.total) || a.username.localeCompare(b.username));
-
-    if (ranked.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Chưa có thành viên nào trên hệ thống.</div>`;
-        return;
-    }
-
-    container.innerHTML = ranked.map((item, idx) => {
-        const rank = idx + 1;
-        const isMe = item.username === me;
-        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
-        return `
-            <div class="p-4 rounded-2xl border ${isMe ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50'} flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-extrabold text-base">${medal}</div>
-                    <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                        <span>@${escapeHtml(item.username)}</span>
-                        ${isMe ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Bạn</span>` : ''}
-                    </div>
-                </div>
-                <div class="text-right">
-                    <div class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 font-mono-code">${item.learned} / ${item.total}</div>
-                    <div class="text-[11px] text-slate-400">Đã học / Tổng từ</div>
-                </div>
-            </div>`;
-    }).join('');
+  container.innerHTML = ranked.map((item, idx) => {
+    const rank = idx + 1;
+    const isMe = item.username === me;
+    const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+    return `
+      <div class="p-4 rounded-2xl border ${isMe ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50'} flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-extrabold text-base">${medal}</div>
+          <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <span>@${escapeHtml(item.username)}</span>
+            ${isMe ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Bạn</span>` : ''}
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 font-mono-code">${item.learned} / ${item.total}</div>
+          <div class="text-[11px] text-slate-400">Đã học / Tổng từ</div>
+        </div>
+      </div>`;
+  }).join('');
 };
 
             window.handleAddSingleWord = function (e) {
@@ -4118,6 +4117,22 @@ window.closeConfirmModal = function () {
   const SUPABASE_URL = 'https://aalrvertiygheqaqbtuj.supabase.co'
   const SUPABASE_ANON_KEY = 'sb_publishable_kUsig3viFq-bHy9ae8y4aw_bLM6IqSw'
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  supabase
+  .channel('leaderboard-realtime')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'vocabulary' }, () => {
+    const lbSection = document.getElementById('section-leaderboard');
+    if (lbSection && !lbSection.classList.contains('hidden') && typeof window.renderFamilyLeaderboard === 'function') {
+      window.renderFamilyLeaderboard();
+    }
+  })
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'accounts' }, () => {
+    const lbSection = document.getElementById('section-leaderboard');
+    if (lbSection && !lbSection.classList.contains('hidden') && typeof window.renderFamilyLeaderboard === 'function') {
+      window.renderFamilyLeaderboard();
+    }
+  })
+  .subscribe();
+  
   window.supabase = supabase
 
 window.loadVocabulary = async function () {
