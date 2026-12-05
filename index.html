@@ -4385,37 +4385,51 @@ window.loadVocabulary = async function () {
     }
   }
 
-	window.addVocabulary = async function (word, meaning, example = '', folderName = 'Chung', pos = 'word') {
-    const owner = String(window.currentUsername || '').trim().toLowerCase();
+	function normalizePosForCloud(rawPos) {
+    const p = String(rawPos || '').trim().toLowerCase().replace(/[().]/g, '')
+    if (!p || p === 'word') return 'word'
+    if (['n', 'noun', 'danh tu', 'danh từ'].includes(p)) return 'noun'
+    if (['v', 'verb', 'dong tu', 'động từ'].includes(p)) return 'verb'
+    if (['adj', 'adjective', 'tinh tu', 'tính từ'].includes(p)) return 'adjective'
+    if (['adv', 'adverb', 'trang tu', 'trạng từ'].includes(p)) return 'adverb'
+    if (['phr', 'phrase', 'cum tu', 'cụm từ', 'idiom'].includes(p)) return 'phrase'
+    if (['prep', 'preposition', 'gioi tu', 'giới từ'].includes(p)) return 'preposition'
+    if (['pron', 'pronoun', 'dai tu', 'đại từ'].includes(p)) return 'pronoun'
+    if (['conj', 'conjunction', 'lien tu', 'liên từ'].includes(p)) return 'conjunction'
+    return p
+  }
+
+  window.addVocabulary = async function (word, meaning, example = '', folderName = 'Chung', pos = 'word') {
+    const owner = String(window.currentUsername || '').trim().toLowerCase()
     if (!owner || owner === 'tony_demo' || owner === 'tonydemo') {
-        if (typeof showToast === 'function') {
-            showToast('Vui lòng đăng nhập tài khoản thật trước khi lưu từ vựng!', 'warning');
-        }
-        return null;
+      if (typeof showToast === 'function') {
+        showToast('Vui lòng đăng nhập tài khoản thật trước khi lưu từ vựng!', 'warning')
+      }
+      return null
     }
 
-    const folder = String(folderName || 'Chung').trim() || 'Chung';
-    const posVal = String(pos || 'word').trim().toLowerCase() || 'word';
+    const folder = String(folderName || 'Chung').trim() || 'Chung'
+    const posVal = normalizePosForCloud(pos)
     const { data, error } = await supabase
-        .from('vocabulary')
-        .insert([{
-            owner_username: owner,
-            folder_name: folder,
-            word,
-            meaning,
-            pos: posVal,
-            example
-        }])
-        .select();
+      .from('vocabulary')
+      .insert([{
+        owner_username: owner,
+        folder_name: folder,
+        word,
+        meaning,
+        pos: posVal,
+        example
+      }])
+      .select()
 
     if (error) {
-        if (typeof showToast === 'function') {
-            showToast('Lỗi lưu từ vựng: ' + error.message, 'error');
-        }
-        return null;
+      if (typeof showToast === 'function') {
+        showToast('Lỗi lưu từ vựng: ' + error.message, 'error')
+      }
+      return null
     }
-    return data;
-};
+    return data
+  }
 
   window.syncLocalVocabToSupabase = async function (ownerUsername, vocabList) {
     try {
@@ -4430,14 +4444,14 @@ window.loadVocabulary = async function () {
       if (error) return
 
       const existingPairs = new Set(
-        (existingRows || []).map(r => `${String(r.word || '').trim().toLowerCase()}||${String(r.pos || 'word').trim().toLowerCase()}||${String(r.folder_name || 'Chung').trim().toLowerCase()}`)
+        (existingRows || []).map(r => `${String(r.word || '').trim().toLowerCase()}||${normalizePosForCloud(r.pos)}||${String(r.folder_name || 'Chung').trim().toLowerCase()}`)
       )
 
       const toInsert = []
       vocabList.forEach(w => {
         const word = String(w.english || '').trim()
         const meaning = String(w.vietnamese || '').trim()
-        const pos = String(w.pos || 'word').trim().toLowerCase() || 'word'
+        const pos = normalizePosForCloud(w.pos)
         const folder_name = String(w.folderName || 'Chung').trim() || 'Chung'
         if (!word || !meaning) return
         const key = `${word.toLowerCase()}||${pos}||${folder_name.toLowerCase()}`
@@ -4480,7 +4494,7 @@ window.loadVocabulary = async function () {
           folder_name: String(item.folderName || defaultFolder).trim() || defaultFolder,
           word: String(item.word || '').trim(),
           meaning: String(item.meaning || '').trim(),
-          pos: String(item.pos || 'word').trim().toLowerCase() || 'word',
+          pos: normalizePosForCloud(item.pos),
           example: String(item.example || '').trim()
         }))
         .filter(r => r.word && r.meaning)
@@ -4504,50 +4518,6 @@ window.loadVocabulary = async function () {
       return null
     }
   }
-  
-  window.syncLocalVocabToSupabase = async function (ownerUsername, vocabList) {
-    try {
-      const owner = String(ownerUsername || '').trim().toLowerCase()
-      if (!owner || owner === 'tony_demo' || owner === 'tonydemo' || !Array.isArray(vocabList) || vocabList.length === 0) return
-
-      const { data: existingRows, error } = await supabase
-        .from('vocabulary')
-        .select('word, folder_name')
-        .eq('owner_username', owner)
-
-      if (error) return
-
-      const existingPairs = new Set(
-        (existingRows || []).map(r => `${String(r.word || '').trim().toLowerCase()}||${String(r.folder_name || 'Chung').trim().toLowerCase()}`)
-      )
-
-      const toInsert = []
-      vocabList.forEach(w => {
-        const word = String(w.english || '').trim()
-        const meaning = String(w.vietnamese || '').trim()
-        const folder_name = String(w.folderName || 'Chung').trim() || 'Chung'
-        if (!word || !meaning) return
-        const key = `${word.toLowerCase()}||${folder_name.toLowerCase()}`
-        if (!existingPairs.has(key)) {
-          existingPairs.add(key)
-          toInsert.push({
-            owner_username: owner,
-            folder_name,
-            word,
-            meaning,
-            example: w.example || w.note || ''
-          })
-        }
-      })
-
-      if (toInsert.length > 0) {
-        await supabase.from('vocabulary').insert(toInsert)
-      }
-    } catch (e) {
-      console.warn('Lỗi đồng bộ từ local lên Supabase:', e)
-    }
-  }
-  
   window.addVocabularyBatch = async function (items, folderName = 'Chung') {
     try {
       const owner = String(window.currentUsername || '').trim().toLowerCase()
