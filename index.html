@@ -2089,56 +2089,85 @@ else {
             }
 
             function getMaxSelectableReviewCount() {
-                const availableOld = getAvailableOldWordsCount();
-                const oldMix = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
-                if (reviewConfig.scope === 'all') {
-                    return allVocab.length;
-                }
-                const folderWords = getSelectedFolderWordsCount();
-                return Math.min(allVocab.length, folderWords + oldMix);
-            }
+    if (reviewConfig.scope === 'all') {
+        return allVocab.length;
+    }
+    const folderWords = getSelectedFolderWordsCount();
+    const availableOld = getAvailableOldWordsCount();
+    const oldMix = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
+    return Math.min(allVocab.length, folderWords + oldMix);
+}
 
-            function updateReviewPoolAndCounts() {
-                const availableOld = getAvailableOldWordsCount();
-                if (availableOld === 0) {
-                    reviewConfig.oldWordsCount = 0;
-                } else if (reviewConfig.oldWordsCount > availableOld) {
-                    reviewConfig.oldWordsCount = availableOld;
-                }
+function updateReviewPoolAndCounts() {
+    const folderWords = getSelectedFolderWordsCount();
+    const availableOld = getAvailableOldWordsCount();
 
-                const maxAvailable = getMaxSelectableReviewCount();
-                if (maxAvailable > 0 && reviewConfig.totalCount !== 999 && reviewConfig.totalCount > maxAvailable) {
-                    reviewConfig.totalCount = maxAvailable;
-                }
+    if (availableOld === 0) {
+        reviewConfig.oldWordsCount = 0;
+    } else if (reviewConfig.oldWordsCount > availableOld) {
+        reviewConfig.oldWordsCount = availableOld;
+    }
 
-                const box = document.getElementById('review-count-display-box');
-                const textEl = document.getElementById('review-count-display-text');
-                const btnAll = document.getElementById('btn-review-all');
+    if (reviewConfig.scope === 'folders' && folderWords > 0 && reviewConfig.totalCount !== 999 && reviewConfig.totalCount > folderWords) {
+        reviewConfig.totalCount = folderWords;
+    }
 
-                if (box && textEl && btnAll) {
-                    if (reviewConfig.totalCount === 999) {
-                        textEl.textContent = `Tất cả (${maxAvailable} từ)`;
-                        box.className = 'flex-1 text-center py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm';
-                        btnAll.className = 'px-2.5 py-1 rounded-lg border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs transition';
-                    } else {
-                        const shown = maxAvailable > 0 ? Math.min(reviewConfig.totalCount, maxAvailable) : reviewConfig.totalCount;
-                        textEl.textContent = `${shown} từ`;
-                        box.className = 'flex-1 text-center py-2 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border-2 border-indigo-600 dark:border-indigo-500 text-indigo-700 dark:text-indigo-300 font-extrabold text-sm';
-                        btnAll.className = 'px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 font-bold text-xs transition';
-                    }
-                }
+    const primaryShown = reviewConfig.scope === 'all'
+        ? (reviewConfig.totalCount === 999 ? allVocab.length : Math.min(reviewConfig.totalCount, allVocab.length))
+        : (reviewConfig.totalCount === 999 ? folderWords : Math.min(reviewConfig.totalCount, folderWords));
 
-                const oldBadge = document.getElementById('old-words-badge');
-                const oldText = document.getElementById('old-words-display-text');
-                const oldHint = document.getElementById('old-words-pool-hint');
-                if (oldBadge) oldBadge.textContent = `${reviewConfig.oldWordsCount} từ cũ`;
-                if (oldText) oldText.textContent = `${reviewConfig.oldWordsCount} từ cũ`;
-                if (oldHint) {
-                    oldHint.textContent = availableOld > 0
-                        ? `Có ${availableOld} từ ngoài thư mục đã chọn • Tối đa chọn ${maxAvailable} từ`
-                        : `0 từ cũ có thể trộn`;
-                }
-            }
+    const oldShown = reviewConfig.scope === 'all' ? 0 : Math.min(reviewConfig.oldWordsCount || 0, availableOld);
+    const totalSessionShown = primaryShown + oldShown;
+
+    const box = document.getElementById('review-count-display-box');
+    const textEl = document.getElementById('review-count-display-text');
+    const btnAll = document.getElementById('btn-review-all');
+
+    if (box && textEl && btnAll) {
+        if (reviewConfig.totalCount === 999) {
+            textEl.textContent = reviewConfig.scope === 'folders'
+                ? `Tất cả thư mục (${primaryShown} từ)`
+                : `Tất cả (${primaryShown} từ)`;
+            box.className = 'flex-1 text-center py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm';
+            btnAll.className = 'px-2.5 py-1 rounded-lg border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs transition';
+        } else {
+            textEl.textContent = `${primaryShown} từ`;
+            box.className = 'flex-1 text-center py-2 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border-2 border-indigo-600 dark:border-indigo-500 text-indigo-700 dark:text-indigo-300 font-extrabold text-sm';
+            btnAll.className = 'px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 font-bold text-xs transition';
+        }
+    }
+
+    const oldBadge = document.getElementById('old-words-badge');
+    const oldText = document.getElementById('old-words-display-text');
+    const oldHint = document.getElementById('old-words-pool-hint');
+    if (oldBadge) oldBadge.textContent = `${oldShown} từ cũ`;
+    if (oldText) oldText.textContent = `${oldShown} từ cũ`;
+    if (oldHint) {
+        oldHint.textContent = reviewConfig.scope === 'all'
+            ? `Đang ôn toàn bộ kho • Tổng phiên: ${totalSessionShown} từ`
+            : `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalSessionShown} từ (còn ${availableOld} từ cũ khả dụng)`;
+    }
+}
+```[cite: 4]
+
+2. Ngay bên dưới hàm đó (hoặc nhấn `Ctrl + F` gõ `window.adjustTotalReviewCount = function`), thay **toàn bộ** hàm `adjustTotalReviewCount` cũ bằng đoạn này:
+
+```js
+window.adjustTotalReviewCount = function (delta) {
+    const ceiling = reviewConfig.scope === 'all'
+        ? Math.max(5, allVocab.length)
+        : Math.max(5, getSelectedFolderWordsCount());
+    const minCount = Math.min(5, ceiling);
+    let cur = reviewConfig.totalCount === 999 ? ceiling : Math.min(reviewConfig.totalCount, ceiling);
+    cur = Math.max(minCount, Math.min(ceiling, cur + delta));
+    reviewConfig.totalCount = cur;
+    updateReviewPoolAndCounts();
+};
+```[cite: 4]
+
+---
+
+Bạn làm xong **Việc 1** và bấm `Ctrl + S` lưu lại trước nhé, chưa hiểu dòng nào hoặc làm xong thì nhắn mình để sang **Việc 2** (chỉ 1 đoạn nhỏ ở chỗ xóa thư mục).
 
             window.adjustTotalReviewCount = function (delta) {
                 const maxAvailable = getMaxSelectableReviewCount();
@@ -2223,65 +2252,70 @@ else {
                 return arr;
             }
 
-            window.startReviewSession = function () {
-                if (allVocab.length === 0) {
-                    showToast('Kho từ vựng trống! Hãy thêm từ mới trước khi ôn tập.', 'warning');
-                    switchMainTab('add');
-                    return;
-                }
+window.startReviewSession = function () {
+    if (allVocab.length === 0) {
+        showToast('Kho từ vựng trống! Hãy thêm từ mới trước khi ôn tập.', 'warning');
+        switchMainTab('add');
+        return;
+    }
 
-                let primaryPool = [];
-                let oldPool = [];
+    let primaryPool = [];
+    let oldPool = [];
 
-                if (reviewConfig.scope === 'all') {
-                    primaryPool = allVocab.map(w => ({ ...w, isOldMix: false }));
-                    oldPool = [];
-                } else {
-                    if (reviewConfig.selectedFolderIds.length === 0) {
-                        showToast('Vui lòng tích chọn ít nhất 1 thư mục để ôn tập!', 'warning');
-                        return;
-                    }
-                    const selectedSet = new Set(reviewConfig.selectedFolderIds);
-                    primaryPool = allVocab.filter(w => selectedSet.has(w.batchId)).map(w => ({ ...w, isOldMix: false }));
-                    oldPool = allVocab.filter(w => !selectedSet.has(w.batchId)).map(w => ({ ...w, isOldMix: true }));
+    if (reviewConfig.scope === 'all') {
+        primaryPool = allVocab.map(w => ({ ...w, isOldMix: false }));
+        oldPool = [];
+    } else {
+        if (reviewConfig.selectedFolderIds.length === 0) {
+            showToast('Vui lòng tích chọn ít nhất 1 thư mục để ôn tập!', 'warning');
+            return;
+        }
+        const selectedSet = new Set(reviewConfig.selectedFolderIds);
+        primaryPool = allVocab.filter(w => selectedSet.has(w.batchId)).map(w => ({ ...w, isOldMix: false }));
+        oldPool = allVocab.filter(w => !selectedSet.has(w.batchId)).map(w => ({ ...w, isOldMix: true }));
 
-                    if (primaryPool.length === 0) {
-                        showToast('Các thư mục bạn chọn chưa có từ vựng nào!', 'warning');
-                        return;
-                    }
-                }
+        if (primaryPool.length === 0) {
+            showToast('Các thư mục bạn chọn chưa có từ vựng nào!', 'warning');
+            return;
+        }
+    }
 
-               const maxAvailable = getMaxSelectableReviewCount();
-const totalDesired = reviewConfig.totalCount === 999
-    ? maxAvailable
-    : Math.min(reviewConfig.totalCount, maxAvailable);
-const desiredOld = Math.min(reviewConfig.oldWordsCount, oldPool.length, totalDesired);
-const desiredNew = Math.max(0, totalDesired - desiredOld);
+    // Số từ lấy từ thư mục đã chọn (hoặc toàn kho nếu chọn "Ôn tập tất cả")
+    const primaryCount = reviewConfig.totalCount === 999
+        ? primaryPool.length
+        : Math.min(reviewConfig.totalCount, primaryPool.length);
 
-let chosenNew = srsWeightedSample(primaryPool, desiredNew);
-let chosenOld = srsWeightedSample(oldPool, desiredOld);
+    // Số từ cũ trộn thêm cộng dồn riêng (ưu tiên từ hay sai / sắp quên / đến hạn)
+    const desiredOld = reviewConfig.scope === 'all'
+        ? 0
+        : Math.min(reviewConfig.oldWordsCount || 0, oldPool.length);
 
-let sessionList = shuffleArray([...chosenNew, ...chosenOld]).slice(0, totalDesired);
-if (sessionList.length === 0) {
-    sessionList = srsWeightedSample(allVocab, totalDesired);
-}
+    const chosenNew = srsWeightedSample(primaryPool, primaryCount);
+    const chosenOld = srsWeightedSample(oldPool, desiredOld);
 
-                activeReviewWords = sessionList.map(w => ({
-                    ...w,
-                    _mistakeKeystrokes: 0,
-                    _sessionMarkedWrong: false,
-                    _resolved: false
-                }));
+    const seenIds = new Set();
+    const sessionList = shuffleArray([...chosenNew, ...chosenOld]).filter(w => {
+        if (seenIds.has(w.id)) return false;
+        seenIds.add(w.id);
+        return true;
+    });
 
-                currentWordIdx = 0;
-                reviewResults = [];
+    activeReviewWords = sessionList.map(w => ({
+        ...w,
+        _mistakeKeystrokes: 0,
+        _sessionMarkedWrong: false,
+        _resolved: false
+    }));
 
-                document.getElementById('review-setup-panel').classList.add('hidden');
-                document.getElementById('review-result-panel').classList.add('hidden');
-                document.getElementById('review-active-panel').classList.remove('hidden');
+    currentWordIdx = 0;
+    reviewResults = [];
 
-                loadCurrentReviewQuestion();
-            };
+    document.getElementById('review-setup-panel').classList.add('hidden');
+    document.getElementById('review-result-panel').classList.add('hidden');
+    document.getElementById('review-active-panel').classList.remove('hidden');
+
+    loadCurrentReviewQuestion();
+};
 
             window.retryWrongWordsOnly = function () {
                 const retryPool = reviewResults
@@ -4087,13 +4121,32 @@ window.confirmDeleteFolder = function (batchId) {
                     closeConfirmModal();
                     showToast(`Đã xóa thư mục "${folderName}".`, 'info');
 
-                    if (window.supabase && wordsToDelete.length > 0 && owner) {
-                        const { error } = await window.supabase
-                            .from('vocabulary')
-                            .delete()
-                            .eq('owner_username', owner)
-                            .eq('folder_name', folderName)
-                            .in('word', wordsToDelete);
+if (window.supabase && wordsInFolder.length > 0 && owner) {
+    const dbIds = wordsInFolder.map(w => w.dbId).filter(Boolean);
+    let delError = null;
+
+    if (dbIds.length > 0) {
+        const res = await window.supabase
+            .from('vocabulary')
+            .delete()
+            .eq('owner_username', owner)
+            .in('id', dbIds);
+        delError = res.error;
+    } else if (wordsToDelete.length > 0) {
+        const res = await window.supabase
+            .from('vocabulary')
+            .delete()
+            .eq('owner_username', owner)
+            .eq('folder_name', folderName)
+            .in('word', wordsToDelete);
+        delError = res.error;
+    }
+
+    if (delError) {
+        console.error('Lỗi xóa trên Supabase:', delError);
+        showToast('Đã xóa trên máy nhưng lỗi khi xóa trên Supabase!', 'warning');
+    }
+}
 
                         if (error) {
                             console.error('Lỗi xóa trên Supabase:', error);
