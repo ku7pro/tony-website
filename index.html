@@ -1973,12 +1973,12 @@
                 document.querySelectorAll('.choice-option-btn').forEach(btn => (btn.disabled = true));
 
                 const feedbackEl = document.getElementById('review-feedback-banner');
-                feedbackEl.innerHTML = `<i class="fa-solid fa-hourglass-end mr-1.5"></i> Hết 25 giây! Đáp án: <span class="underline font-mono-code">${escapeHtml(wordObj.english)}</span> • <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-xs font-extrabold">Chưa hoàn thành</span>`;
+                feedbackEl.innerHTML = `<i class="fa-solid fa-hourglass-end mr-1.5"></i> Hết 25 giây! Đáp án: <span class="underline font-mono-code">${escapeHtml(wordObj.english)}</span> • <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-xs font-extrabold">Tính 1 lần sai</span>`;
                 feedbackEl.className = 'max-w-lg mx-auto p-4 rounded-2xl font-bold text-sm bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border-2 border-amber-400';
                 feedbackEl.classList.remove('hidden');
 
                 showWordDetailsBox(wordObj);
-                recordReviewOutcome(wordObj, 'incomplete', 'Chưa hoàn thành', 'Chưa hoàn thành');
+                recordReviewOutcome(wordObj, 'incomplete', 'Hết giờ', 'Hết giờ');
             }
 
             // ==================== THIẾT LẬP MỤC ÔN TẬP (2 Ô PHẠM VI + CHỌN NHIỀU THƯ MỤC) ====================
@@ -2047,7 +2047,8 @@
                 container.innerHTML = filteredBatches.map(b => {
                     const checked = selectedSet.has(b.id);
                     const wordsInBatch = allVocab.filter(w => w.batchId === b.id);
-                    const dueCount = wordsInBatch.filter(w => isWordDueForReview(w, now)).length;
+                    const dueCount = wordsInBatch.filter(w => isWordStudied(w) && isWordDueForReview(w, now)).length;
+                    const fp = getFolderProgress(b.id);
                     const title = b.folderName || b.label || 'Thư mục';
 
                     return `
@@ -2056,10 +2057,10 @@
                                 <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleFolderSelection('${escapeAttr(b.id)}')" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0">
                                 <div class="min-w-0">
                                     <div class="text-xs font-extrabold text-slate-800 dark:text-white truncate">${escapeHtml(title)}</div>
-                                    <div class="text-[11px] text-slate-400">${b.dateStr ? `Tạo: ${escapeHtml(b.dateStr)} • ` : ''}${dueCount} từ đến hạn</div>
+                                    <div class="text-[11px] text-slate-400">Đã học ${fp.studied}/${fp.total} • ${dueCount} từ đến hạn</div>
                                 </div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">${wordsInBatch.length} từ</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${fp.cls} shrink-0">${fp.label}</span>
                         </label>`;
                 }).join('');
             };
@@ -2094,7 +2095,7 @@
             };
 
             function getSelectedFolderWordsCount() {
-                if (reviewConfig.scope === 'all') return allVocab.length;
+                if (reviewConfig.scope === 'all') return allVocab.filter(isWordStudied).length;
                 const selectedSet = new Set(reviewConfig.selectedFolderIds);
                 return allVocab.filter(w => selectedSet.has(w.batchId)).length;
             }
@@ -2102,12 +2103,12 @@
             function getAvailableOldWordsCount() {
                 if (reviewConfig.scope === 'all' || allVocab.length === 0) return 0;
                 const selectedSet = new Set(reviewConfig.selectedFolderIds);
-                return allVocab.filter(w => !selectedSet.has(w.batchId)).length;
+                return allVocab.filter(w => !selectedSet.has(w.batchId) && isWordStudied(w)).length;
             }
 
             function getMaxSelectableReviewCount() {
     if (reviewConfig.scope === 'all') {
-        return allVocab.length;
+        return allVocab.filter(isWordStudied).length;
     }
     const folderWords = getSelectedFolderWordsCount();
     const availableOld = getAvailableOldWordsCount();
@@ -2163,7 +2164,7 @@
     if (oldHint) {
         oldHint.textContent = reviewConfig.scope === 'all'
             ? `Đang ôn toàn bộ kho • Tổng phiên: ${totalShown} từ`
-            : `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalShown} từ (còn ${availableOld} từ cũ khả dụng)`;
+            : `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalShown} từ (còn ${availableOld} từ cũ đã học khả dụng)`;
     }
 }
             window.adjustTotalReviewCount = function (delta) {
@@ -2281,8 +2282,13 @@ window.startReviewSession = function () {
     let oldPool = [];
 
     if (reviewConfig.scope === 'all') {
-        primaryPool = allVocab.map(w => ({ ...w, isOldMix: false }));
+        // Ôn tất cả: chỉ lấy những từ đã từng học
+        primaryPool = allVocab.filter(isWordStudied).map(w => ({ ...w, isOldMix: false }));
         oldPool = [];
+        if (primaryPool.length === 0) {
+            showToast('Bạn chưa học từ nào! Hãy chọn một thư mục để học trước.', 'warning');
+            return;
+        }
     } else {
         if (reviewConfig.selectedFolderIds.length === 0) {
             showToast('Vui lòng tích chọn ít nhất 1 thư mục để ôn tập!', 'warning');
@@ -2290,7 +2296,8 @@ window.startReviewSession = function () {
         }
         const selectedSet = new Set(reviewConfig.selectedFolderIds);
         primaryPool = allVocab.filter(w => selectedSet.has(w.batchId)).map(w => ({ ...w, isOldMix: false }));
-        oldPool = allVocab.filter(w => !selectedSet.has(w.batchId)).map(w => ({ ...w, isOldMix: true }));
+        // Từ cũ: chỉ nhặt từ ĐÃ HỌC ở các thư mục khác (từ chưa học, kể cả trong thư mục học dở, bị loại)
+        oldPool = allVocab.filter(w => !selectedSet.has(w.batchId) && isWordStudied(w)).map(w => ({ ...w, isOldMix: true }));
 
         if (primaryPool.length === 0) {
             showToast('Các thư mục bạn chọn chưa có từ vựng nào!', 'warning');
@@ -2486,6 +2493,9 @@ window.startReviewSession = function () {
                 container.innerHTML = '';
                 const chars = targetEnglish.trim().split('');
                 let slotIndex = 0;
+                // Số lần gõ nhầm (mà sửa lại được) vẫn tính đúng: từ ngắn ≤5 chữ: 2 • 6-9 chữ: 3 • ≥10 chữ: 4
+                const slotTotal = chars.filter(c => c !== ' ').length;
+                const allowedTypos = slotTotal <= 5 ? 2 : (slotTotal <= 9 ? 3 : 4);
 
                 function evaluateSingleSlot(slotEl) {
                     if (isCurrentWordAnswered) return;
@@ -2506,10 +2516,19 @@ window.startReviewSession = function () {
                         slotEl.classList.remove('char-correct');
                         slotEl.classList.add('char-wrong');
                         if (!wasWrong) {
-                            const wordObj = activeReviewWords[currentWordIdx];
-                            wordObj._mistakeKeystrokes = (wordObj._mistakeKeystrokes || 0) + 1;
-                            if (wordObj._mistakeKeystrokes >= 3) {
-                                wordObj._sessionMarkedWrong = true;
+                            // Gõ đảo 2 chữ liền kề (vd 'teh' thay vì 'the') chỉ tính 1 lỗi
+                            const allSlots = [...document.querySelectorAll('.char-slot-input')];
+                            const prevSlot = allSlots[allSlots.indexOf(slotEl) - 1];
+                            const isSwap = Boolean(prevSlot)
+                                && prevSlot.classList.contains('char-wrong')
+                                && (prevSlot.value || '').trim().toLowerCase() === expectedChar
+                                && typedChar === (prevSlot.dataset.expected || '').toLowerCase();
+                            if (!isSwap) {
+                                const wordObj = activeReviewWords[currentWordIdx];
+                                wordObj._mistakeKeystrokes = (wordObj._mistakeKeystrokes || 0) + 1;
+                                if (wordObj._mistakeKeystrokes > allowedTypos) {
+                                    wordObj._sessionMarkedWrong = true;
+                                }
                             }
                         }
                     }
@@ -2738,12 +2757,12 @@ window.startReviewSession = function () {
                 });
 
                 const feedbackEl = document.getElementById('review-feedback-banner');
-                feedbackEl.innerHTML = `<i class="fa-solid fa-lightbulb mr-1.5"></i> Đáp án: <span class="underline font-mono-code">${escapeHtml(wordObj.english)}</span> • <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-xs font-extrabold">Chưa hoàn thành</span>`;
+                feedbackEl.innerHTML = `<i class="fa-solid fa-lightbulb mr-1.5"></i> Đáp án: <span class="underline font-mono-code">${escapeHtml(wordObj.english)}</span> • <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-xs font-extrabold">Tính 1 lần sai</span>`;
                 feedbackEl.className = 'max-w-lg mx-auto p-4 rounded-2xl font-bold text-sm bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300';
                 feedbackEl.classList.remove('hidden');
 
                 showWordDetailsBox(wordObj);
-                recordReviewOutcome(wordObj, 'incomplete', 'Chưa hoàn thành', 'Chưa hoàn thành');
+                recordReviewOutcome(wordObj, 'incomplete', 'Xem đáp án', 'Xem đáp án');
             };
 
             window.skipCurrentWord = function () {
@@ -2757,7 +2776,7 @@ window.startReviewSession = function () {
                 playOhNooSound();
 
                 const wordObj = activeReviewWords[currentWordIdx];
-                recordReviewOutcome(wordObj, 'incomplete', 'Chưa hoàn thành', 'Chưa hoàn thành');
+                recordReviewOutcome(wordObj, 'incomplete', 'Bỏ qua', 'Bỏ qua');
 
                 currentWordIdx++;
                 if (currentWordIdx >= activeReviewWords.length) {
@@ -2784,7 +2803,8 @@ window.startReviewSession = function () {
                     setTimeout(() => nextBtn.focus(), 40);
                 }
 
-                applySpacedRepetitionOutcome(wordObj, outcomeType);
+                // Bỏ qua / xem đáp án / hết giờ ('incomplete') được tính là 1 lần sai
+                applySpacedRepetitionOutcome(wordObj, outcomeType === 'incomplete' ? 'wrong' : outcomeType);
 
                 reviewResults.push({
                     wordObj,
@@ -2809,12 +2829,8 @@ window.startReviewSession = function () {
                 stopQuestionTimer();
                 stopAutoAudioSequence();
 
-                // Nếu câu hiện tại chưa được xử lý, ghi nhận là chưa hoàn thành để chấm điểm ngay
-                if (!isCurrentWordAnswered && activeReviewWords[currentWordIdx] && !activeReviewWords[currentWordIdx]._resolved) {
-                    const wordObj = activeReviewWords[currentWordIdx];
-                    isCurrentWordAnswered = true;
-                    recordReviewOutcome(wordObj, 'incomplete', 'Chưa hoàn thành', 'Chưa hoàn thành');
-                }
+                // Kết thúc sớm: câu đang làm dở KHÔNG bị tính sai (chỉ tính các câu đã trả lời / bỏ qua / hết giờ)
+                isCurrentWordAnswered = true;
 
                 finishAndShowReviewResults(true);
             };
@@ -3018,6 +3034,44 @@ function normalizeWordKey(str) {
 
             function getWordPosKey(english, pos) {
                 return `${normalizeWordKey(english)}||${normalizePosKey(pos)}`;
+            }
+
+            // Từ "đã học" = đã từng được trả lời / bỏ qua / hết giờ ít nhất 1 lần (last_seen > 0)
+            function isWordStudied(w) {
+                return (Number(w && w.lastSeen) || 0) > 0;
+            }
+
+            // Từ "đã thuộc" = đã học, không còn sai và đúng liên tiếp từ 2 lần
+            function isWordMastered(w) {
+                return isWordStudied(w)
+                    && (Number(w.wrongCount) || 0) === 0
+                    && (Number(w.incompleteCount) || 0) === 0
+                    && (Number(w.streak) || 0) >= 2;
+            }
+
+            function getFolderProgress(batchId) {
+                const words = allVocab.filter(w => w.batchId === batchId);
+                const total = words.length;
+                const studied = words.filter(isWordStudied).length;
+                const mastered = words.filter(isWordMastered).length;
+                const studiedPct = total > 0 ? Math.round((studied / total) * 100) : 0;
+                const masteredPct = total > 0 ? Math.round((mastered / total) * 100) : 0;
+
+                let label = 'Chưa học';
+                let cls = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+                if (total > 0 && studied > 0 && studied < total) {
+                    label = 'Học dở';
+                    cls = 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300';
+                } else if (total > 0 && studied === total) {
+                    if (masteredPct >= 80) {
+                        label = 'Đạt';
+                        cls = 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300';
+                    } else {
+                        label = 'Chưa đạt';
+                        cls = 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300';
+                    }
+                }
+                return { total, studied, mastered, studiedPct, masteredPct, label, cls };
             }
 
             function isPlaceholderNote(text) {
@@ -4022,6 +4076,20 @@ window.renderVocabularyList = function () {
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
+                        ${(() => {
+                            const fp = getFolderProgress(batch.id);
+                            return `
+                        <div class="w-full pt-1">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                <span>Đã học ${fp.studied}/${fp.total} (${fp.studiedPct}%) • Đã thuộc ${fp.mastered}/${fp.total} (${fp.masteredPct}%)</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${fp.cls}">${fp.label}</span>
+                            </div>
+                            <div class="relative h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                <div class="absolute inset-y-0 left-0 bg-indigo-300 dark:bg-indigo-700" style="width:${fp.studiedPct}%"></div>
+                                <div class="absolute inset-y-0 left-0 bg-emerald-500" style="width:${fp.masteredPct}%"></div>
+                            </div>
+                        </div>`;
+                        })()}
                     </div>
                     <div class="${isCollapsed ? 'hidden' : 'p-2 sm:p-4'}">
                         ${batchWords.length > 0 ? renderWordsTableHTML(batchWords, now) : '<p class="text-xs text-slate-400 p-2">Không có từ nào.</p>'}
