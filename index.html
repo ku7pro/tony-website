@@ -2404,11 +2404,10 @@ window.startReviewSession = function () {
 
                 const posEl = document.getElementById('review-word-pos');
                 if (posEl) {
-                    const hintBits = [];
-                    if (normalizePosKey(wordObj.pos) !== 'word') hintBits.push(formatPosLabel(wordObj.pos));
+                    const hintBits = [formatPosLabel(wordObj.pos)];
                     if (wordObj.note && !isPlaceholderNote(wordObj.note)) hintBits.push(wordObj.note);
                     posEl.textContent = hintBits.join(' • ');
-                    posEl.classList.toggle('hidden', hintBits.length === 0);
+                    posEl.classList.remove('hidden');
                 }
                 document.getElementById('review-vietnamese-meaning').textContent = wordObj.vietnamese;
 
@@ -4054,7 +4053,7 @@ window.renderVocabularyList = function () {
                                             </td>
                                             <td class="py-3 px-3">
                                                 <div class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(w.vietnamese)}</div>
-                                                <div class="text-[11px] text-slate-400 italic">${normalizePosKey(w.pos) !== 'word' ? escapeHtml(w.pos || '') : ''} ${(w.note && !isPlaceholderNote(w.note)) ? '• ' + escapeHtml(w.note) : ''}</div>
+                                                <div class="text-[11px] text-slate-400 italic">${escapeHtml(w.pos || '')} ${(w.note && !isPlaceholderNote(w.note)) ? '• ' + escapeHtml(w.note) : ''}</div>
                                             </td>
                                             <td class="py-3 px-3 text-xs text-slate-600 dark:text-slate-300 italic hidden md:table-cell max-w-xs">
                                                 ${escapeHtml(w.example || '')}
