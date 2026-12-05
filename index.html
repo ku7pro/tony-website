@@ -3283,13 +3283,14 @@ function normalizeWordKey(str) {
                 friendWordsPool = otherRows.map((row, idx) => {
                     const owner = normalizeUsername(row.owner_username);
                     const folder = String(row.folder_name || 'Chung').trim() || 'Chung';
+                    const rawPos = row.pos ?? row.part_of_speech ?? 'word';
                     return {
                         uid: String(row.id ?? idx),
                         ownerUsername: owner,
                         folderName: folder,
                         english: String(row.word || '').trim(),
                         vietnamese: String(row.meaning || '').trim(),
-                        pos: normalizePosKey(row.pos),
+                        pos: normalizePosKey(rawPos),
                         note: String(row.example || '').trim()
                     };
                 }).filter(item => item.english && item.vietnamese);
