@@ -4518,47 +4518,6 @@ window.loadVocabulary = async function () {
       return null
     }
   }
-  window.addVocabularyBatch = async function (items, folderName = 'Chung') {
-    try {
-      const owner = String(window.currentUsername || '').trim().toLowerCase()
-      if (!owner || owner === 'tony_demo' || owner === 'tonydemo') {
-        if (typeof showToast === 'function') {
-          showToast('Vui lòng đăng nhập tài khoản thật trước khi lưu từ vựng!', 'warning')
-        }
-        return null
-      }
-      if (!Array.isArray(items) || items.length === 0) return []
-
-      const defaultFolder = String(folderName || 'Chung').trim() || 'Chung'
-      const rows = items
-        .map(item => ({
-          owner_username: owner,
-          folder_name: String(item.folderName || defaultFolder).trim() || defaultFolder,
-          word: String(item.word || '').trim(),
-          meaning: String(item.meaning || '').trim(),
-          example: String(item.example || '').trim()
-        }))
-        .filter(r => r.word && r.meaning)
-
-      if (rows.length === 0) return []
-
-      const { data, error } = await supabase
-        .from('vocabulary')
-        .insert(rows)
-        .select()
-
-      if (error) {
-        if (typeof showToast === 'function') {
-          showToast('Lỗi lưu danh sách từ vựng: ' + error.message, 'error')
-        }
-        return null
-      }
-      return data
-    } catch (e) {
-      console.warn('Lỗi lưu danh sách từ lên Supabase:', e)
-      return null
-    }
-  }
 
   window.syncAccountToSupabase = async function (username, password) {
     try {
