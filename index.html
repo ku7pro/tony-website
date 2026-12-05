@@ -2149,27 +2149,6 @@ else {
             : `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalShown} từ (còn ${availableOld} từ cũ khả dụng)`;
     }
 }
-```[cite: 4]
-
-2. Ngay bên dưới hàm đó (hoặc nhấn `Ctrl + F` gõ `window.adjustTotalReviewCount = function`), thay **toàn bộ** hàm `adjustTotalReviewCount` cũ bằng đoạn này:
-
-```js
-window.adjustTotalReviewCount = function (delta) {
-    const ceiling = reviewConfig.scope === 'all'
-        ? Math.max(5, allVocab.length)
-        : Math.max(5, getSelectedFolderWordsCount());
-    const minCount = Math.min(5, ceiling);
-    let cur = reviewConfig.totalCount === 999 ? ceiling : Math.min(reviewConfig.totalCount, ceiling);
-    cur = Math.max(minCount, Math.min(ceiling, cur + delta));
-    reviewConfig.totalCount = cur;
-    updateReviewPoolAndCounts();
-};
-```[cite: 4]
-
----
-
-Bạn làm xong **Việc 1** và bấm `Ctrl + S` lưu lại trước nhé, chưa hiểu dòng nào hoặc làm xong thì nhắn mình để sang **Việc 2** (chỉ 1 đoạn nhỏ ở chỗ xóa thư mục).
-
             window.adjustTotalReviewCount = function (delta) {
                 const maxAvailable = getMaxSelectableReviewCount();
                 const minCount = maxAvailable > 0 ? Math.min(5, maxAvailable) : 5;
@@ -4168,13 +4147,6 @@ if (window.supabase && wordsInFolder.length > 0 && owner) {
         console.error('Lỗi xóa trên Supabase:', delError);
         showToast('Đã xóa trên máy nhưng lỗi khi xóa trên Supabase!', 'warning');
     }
-}
-
-                        if (error) {
-                            console.error('Lỗi xóa trên Supabase:', error);
-                            showToast('Đã xóa trên máy nhưng lỗi khi xóa trên Supabase!', 'warning');
-                        }
-                    }
                 };
 
                 modal.classList.remove('hidden');
