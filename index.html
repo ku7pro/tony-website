@@ -2251,23 +2251,20 @@ else {
                     }
                 }
 
-                const totalDesired = reviewConfig.totalCount === 999 ? allVocab.length : reviewConfig.totalCount;
-                const desiredOld = Math.min(reviewConfig.oldWordsCount, oldPool.length, totalDesired);
-                const desiredNew = Math.max(0, totalDesired - desiredOld);
+               const maxAvailable = getMaxSelectableReviewCount();
+const totalDesired = reviewConfig.totalCount === 999
+    ? maxAvailable
+    : Math.min(reviewConfig.totalCount, maxAvailable);
+const desiredOld = Math.min(reviewConfig.oldWordsCount, oldPool.length, totalDesired);
+const desiredNew = Math.max(0, totalDesired - desiredOld);
 
-                let chosenNew = srsWeightedSample(primaryPool, desiredNew);
-                let chosenOld = srsWeightedSample(oldPool, desiredOld);
+let chosenNew = srsWeightedSample(primaryPool, desiredNew);
+let chosenOld = srsWeightedSample(oldPool, desiredOld);
 
-                if (chosenNew.length + chosenOld.length < totalDesired && oldPool.length > chosenOld.length) {
-                    const usedIds = new Set(chosenOld.map(w => w.id));
-                    const extraPool = oldPool.filter(w => !usedIds.has(w.id));
-                    chosenOld = chosenOld.concat(srsWeightedSample(extraPool, totalDesired - (chosenNew.length + chosenOld.length)));
-                }
-
-                let sessionList = shuffleArray([...chosenNew, ...chosenOld]);
-                if (sessionList.length === 0) {
-                    sessionList = srsWeightedSample(allVocab, totalDesired);
-                }
+let sessionList = shuffleArray([...chosenNew, ...chosenOld]).slice(0, totalDesired);
+if (sessionList.length === 0) {
+    sessionList = srsWeightedSample(allVocab, totalDesired);
+}
 
                 activeReviewWords = sessionList.map(w => ({
                     ...w,
