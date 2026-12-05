@@ -2098,9 +2098,10 @@ else {
     return Math.min(allVocab.length, folderWords + oldMix);
 }
 
-function updateReviewPoolAndCounts() {
+		function updateReviewPoolAndCounts() {
     const folderWords = getSelectedFolderWordsCount();
     const availableOld = getAvailableOldWordsCount();
+    const maxSelectable = getMaxSelectableReviewCount();
 
     if (availableOld === 0) {
         reviewConfig.oldWordsCount = 0;
@@ -2108,30 +2109,30 @@ function updateReviewPoolAndCounts() {
         reviewConfig.oldWordsCount = availableOld;
     }
 
-    if (reviewConfig.scope === 'folders' && folderWords > 0 && reviewConfig.totalCount !== 999 && reviewConfig.totalCount > folderWords) {
-        reviewConfig.totalCount = folderWords;
+    if (maxSelectable > 0 && reviewConfig.totalCount !== 999 && reviewConfig.totalCount > maxSelectable) {
+        reviewConfig.totalCount = maxSelectable;
     }
 
-    const primaryShown = reviewConfig.scope === 'all'
-        ? (reviewConfig.totalCount === 999 ? allVocab.length : Math.min(reviewConfig.totalCount, allVocab.length))
-        : (reviewConfig.totalCount === 999 ? folderWords : Math.min(reviewConfig.totalCount, folderWords));
+    const totalShown = maxSelectable === 0
+        ? 0
+        : (reviewConfig.totalCount === 999 ? maxSelectable : Math.min(reviewConfig.totalCount, maxSelectable));
 
     const oldShown = reviewConfig.scope === 'all' ? 0 : Math.min(reviewConfig.oldWordsCount || 0, availableOld);
-    const totalSessionShown = primaryShown + oldShown;
+    const primaryShown = Math.max(0, totalShown - oldShown);
 
     const box = document.getElementById('review-count-display-box');
     const textEl = document.getElementById('review-count-display-text');
     const btnAll = document.getElementById('btn-review-all');
 
     if (box && textEl && btnAll) {
-        if (reviewConfig.totalCount === 999) {
+        if (reviewConfig.totalCount === 999 && maxSelectable > 0) {
             textEl.textContent = reviewConfig.scope === 'folders'
-                ? `Tất cả thư mục (${primaryShown} từ)`
-                : `Tất cả (${primaryShown} từ)`;
+                ? `Tất cả (${totalShown} từ)`
+                : `Tất cả (${totalShown} từ)`;
             box.className = 'flex-1 text-center py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm';
             btnAll.className = 'px-2.5 py-1 rounded-lg border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs transition';
         } else {
-            textEl.textContent = `${primaryShown} từ`;
+            textEl.textContent = `${totalShown} từ`;
             box.className = 'flex-1 text-center py-2 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border-2 border-indigo-600 dark:border-indigo-500 text-indigo-700 dark:text-indigo-300 font-extrabold text-sm';
             btnAll.className = 'px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 font-bold text-xs transition';
         }
@@ -2144,8 +2145,8 @@ function updateReviewPoolAndCounts() {
     if (oldText) oldText.textContent = `${oldShown} từ cũ`;
     if (oldHint) {
         oldHint.textContent = reviewConfig.scope === 'all'
-            ? `Đang ôn toàn bộ kho • Tổng phiên: ${totalSessionShown} từ`
-            : `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalSessionShown} từ (còn ${availableOld} từ cũ khả dụng)`;
+            ? `Đang ôn toàn bộ kho • Tổng phiên: ${totalShown} từ`
+            : `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalShown} từ (còn ${availableOld} từ cũ khả dụng)`;
     }
 }
 ```[cite: 4]
@@ -2184,19 +2185,40 @@ Bạn làm xong **Việc 1** và bấm `Ctrl + S` lưu lại trước nhé, chư
                 updateReviewPoolAndCounts();
             };
 
-            window.adjustOldWordsCount = function (delta) {
-                const availableOld = getAvailableOldWordsCount();
-                if (availableOld <= 0) {
-                    reviewConfig.oldWordsCount = 0;
-                    updateReviewPoolAndCounts();
-                    return;
-                }
-                let nextVal = reviewConfig.oldWordsCount + delta;
-                if (nextVal < 0) nextVal = 0;
-                if (nextVal > availableOld) nextVal = availableOld;
-                reviewConfig.oldWordsCount = nextVal;
-                updateReviewPoolAndCounts();
-            };
+			window.adjustOldWordsCount = function (delta) {
+    const availableOld = getAvailableOldWordsCount();
+    if (availableOld <= 0) {
+        reviewConfig.oldWordsCount = 0;
+        updateReviewPoolAndCounts();
+        return;
+    }
+
+    const prevOld = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
+    const nextOld = Math.max(0, Math.min(availableOld, prevOld + delta));
+    const oldDiff = nextOld - prevOld;
+
+    reviewConfig.oldWordsCount = nextOld;
+
+    if (oldDiff !== 0) {
+        const folderWords = getSelectedFolderWordsCount();
+        const maxTotal = reviewConfig.scope === 'all'
+            ? allVocab.length
+            : Math.min(allVocab.length, folderWords + nextOld);
+
+        const currentTotal = reviewConfig.totalCount === 999
+            ? maxTotal
+            : Math.min(reviewConfig.totalCount, maxTotal);
+
+        const minFloor = reviewConfig.scope === 'folders'
+            ? Math.min(folderWords, Math.max(1, currentTotal + oldDiff))
+            : Math.min(5, Math.max(1, maxTotal));
+
+        const updatedTotal = Math.max(minFloor, Math.min(maxTotal, currentTotal + oldDiff));
+        reviewConfig.totalCount = (maxTotal > 0 && updatedTotal === maxTotal) ? 999 : updatedTotal;
+    }
+
+    updateReviewPoolAndCounts();
+};
 
             window.setQuizMode = function (mode) {
                 if (!['fill', 'choice', 'random'].includes(mode)) return;
