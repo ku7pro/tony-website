@@ -1095,7 +1095,8 @@
         switchAuthMode('login');
         showToast(`Đăng ký thành công "${username}"! Vui lòng đăng nhập để bắt đầu.`, 'success');
     } 
-} else {
+
+else {
         let verified = false;
 
         if (typeof window.verifyAccountOnSupabase === 'function' && window.supabase) {
