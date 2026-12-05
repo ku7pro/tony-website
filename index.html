@@ -1094,32 +1094,40 @@
         document.getElementById('auth-confirm-password').value = '';
         switchAuthMode('login');
         showToast(`Đăng ký thành công "${username}"! Vui lòng đăng nhập để bắt đầu.`, 'success');
-    } else {
-        let localMatched = accounts[username] && accounts[username].password === password;
-        if (!localMatched && typeof window.verifyAccountOnSupabase === 'function') {
+    } 
+} else {
+        let verified = false;
+
+        if (typeof window.verifyAccountOnSupabase === 'function' && window.supabase) {
             const remote = await window.verifyAccountOnSupabase(username, password);
-            if (remote.found && remote.matched) {
-                accounts[username] = { password, createdAt: Date.now() };
-                saveRegisteredAccounts(accounts);
-                localMatched = true;
-            } else if (remote.found && !remote.matched) {
+            if (!remote.found) {
+                if (accounts[username]) {
+                    delete accounts[username];
+                    saveRegisteredAccounts(accounts);
+                }
+                showToast(`Tài khoản "${username}" chưa được đăng ký. Vui lòng tạo tài khoản mới!`, 'error');
+                return;
+            }
+            if (!remote.matched) {
                 showToast('Mật khẩu không chính xác!', 'error');
                 return;
             }
+            accounts[username] = { password, createdAt: accounts[username]?.createdAt || Date.now() };
+            saveRegisteredAccounts(accounts);
+            verified = true;
+        } else {
+            if (!accounts[username]) {
+                showToast(`Không tìm thấy tài khoản "${username}". Hãy chuyển sang Đăng ký mới!`, 'error');
+                return;
+            }
+            if (accounts[username].password !== password) {
+                showToast('Mật khẩu không chính xác!', 'error');
+                return;
+            }
+            verified = true;
         }
 
-        if (!accounts[username] && !localMatched) {
-            showToast(`Không tìm thấy tài khoản "${username}". Hãy chuyển sang Đăng ký mới!`, 'error');
-            return;
-        }
-        if (!localMatched) {
-            showToast('Mật khẩu không chính xác!', 'error');
-            return;
-        }
-
-        if (typeof window.syncAccountToSupabase === 'function') {
-            await window.syncAccountToSupabase(username, password);
-        }
+        if (!verified) return;
 
         document.getElementById('auth-password').value = '';
         enterAppAsUser(username);
