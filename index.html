@@ -2076,14 +2076,37 @@ else {
                 updateReviewPoolAndCounts();
             };
 
+            function getSelectedFolderWordsCount() {
+                if (reviewConfig.scope === 'all') return allVocab.length;
+                const selectedSet = new Set(reviewConfig.selectedFolderIds);
+                return allVocab.filter(w => selectedSet.has(w.batchId)).length;
+            }
+
             function getAvailableOldWordsCount() {
                 if (reviewConfig.scope === 'all' || allVocab.length === 0) return 0;
                 const selectedSet = new Set(reviewConfig.selectedFolderIds);
                 return allVocab.filter(w => !selectedSet.has(w.batchId)).length;
             }
 
+            function getMaxSelectableReviewCount() {
+                const availableOld = getAvailableOldWordsCount();
+                const oldMix = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
+                if (reviewConfig.scope === 'all') {
+                    return allVocab.length;
+                }
+                const folderWords = getSelectedFolderWordsCount();
+                return Math.min(allVocab.length, folderWords + oldMix);
+            }
+
             function updateReviewPoolAndCounts() {
-                const maxAvailable = allVocab.length;
+                const availableOld = getAvailableOldWordsCount();
+                if (availableOld === 0) {
+                    reviewConfig.oldWordsCount = 0;
+                } else if (reviewConfig.oldWordsCount > availableOld) {
+                    reviewConfig.oldWordsCount = availableOld;
+                }
+
+                const maxAvailable = getMaxSelectableReviewCount();
                 if (maxAvailable > 0 && reviewConfig.totalCount !== 999 && reviewConfig.totalCount > maxAvailable) {
                     reviewConfig.totalCount = maxAvailable;
                 }
@@ -2105,13 +2128,6 @@ else {
                     }
                 }
 
-                const availableOld = getAvailableOldWordsCount();
-                if (availableOld === 0) {
-                    reviewConfig.oldWordsCount = 0;
-                } else if (reviewConfig.oldWordsCount > availableOld) {
-                    reviewConfig.oldWordsCount = availableOld;
-                }
-
                 const oldBadge = document.getElementById('old-words-badge');
                 const oldText = document.getElementById('old-words-display-text');
                 const oldHint = document.getElementById('old-words-pool-hint');
@@ -2119,13 +2135,13 @@ else {
                 if (oldText) oldText.textContent = `${reviewConfig.oldWordsCount} từ cũ`;
                 if (oldHint) {
                     oldHint.textContent = availableOld > 0
-                        ? `Có ${availableOld} từ ngoài thư mục đã chọn • Ưu tiên từ đến hạn & hay sai`
+                        ? `Có ${availableOld} từ ngoài thư mục đã chọn • Tối đa chọn ${maxAvailable} từ`
                         : `0 từ cũ có thể trộn`;
                 }
             }
 
             window.adjustTotalReviewCount = function (delta) {
-                const maxAvailable = allVocab.length;
+                const maxAvailable = getMaxSelectableReviewCount();
                 const minCount = maxAvailable > 0 ? Math.min(5, maxAvailable) : 5;
                 const ceiling = maxAvailable > 0 ? maxAvailable : 5;
                 let cur = reviewConfig.totalCount === 999 ? ceiling : Math.min(reviewConfig.totalCount, ceiling);
@@ -2966,7 +2982,7 @@ function normalizeWordKey(str) {
                     preposition: 'Giới từ (prep)',
                     pronoun: 'Đại từ (pron)',
                     conjunction: 'Liên từ (conj)',
-                    word: 'Chung'
+                    word: 'Chưa rõ loại từ'
                 };
                 return labels[p] || p;
             }
@@ -3419,8 +3435,16 @@ function normalizeWordKey(str) {
                 renderFriendWordsList();
             };
 
-            window.importSelectedFriendWords = function () {
-                const chosen = friendWordsPool.filter(item => selectedFriendWordIds.has(item.uid));
+           window.importSelectedFriendWords = function () {
+                const chosen = friendWordsPool
+                    .filter(item => selectedFriendWordIds.has(item.uid))
+                    .map(item => ({
+                        english: item.english,
+                        vietnamese: item.vietnamese,
+                        pos: normalizePosKey(item.pos),
+                        note: item.note || ''
+                    }));
+
                 if (chosen.length === 0) {
                     showToast('Vui lòng chọn thư mục hoặc tích chọn ít nhất 1 từ vựng!', 'warning');
                     return;
