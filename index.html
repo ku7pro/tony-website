@@ -1108,29 +1108,35 @@
         showToast(`Đăng ký thành công "${username}"! Vui lòng đăng nhập để bắt đầu.`, 'success');
     } 
 
-else {
+		else {
         let verified = false;
+        let supabaseChecked = false;
 
         if (typeof window.verifyAccountOnSupabase === 'function' && window.supabase) {
             const remote = await window.verifyAccountOnSupabase(username, password);
-            if (!remote.found) {
-                if (accounts[username]) {
-                    delete accounts[username];
-                    saveRegisteredAccounts(accounts);
+            if (!remote.networkError) {
+                supabaseChecked = true;
+                if (!remote.found) {
+                    if (accounts[username]) {
+                        delete accounts[username];
+                        saveRegisteredAccounts(accounts);
+                    }
+                    showToast(`Tài khoản "${username}" chưa tồn tại. Hãy chọn "Đăng ký mới"!`, 'error');
+                    return;
                 }
-                showToast(`Tài khoản "${username}" chưa được đăng ký. Vui lòng tạo tài khoản mới!`, 'error');
-                return;
+                if (!remote.matched) {
+                    showToast('Mật khẩu không chính xác!', 'error');
+                    return;
+                }
+                accounts[username] = { password, createdAt: accounts[username]?.createdAt || Date.now() };
+                saveRegisteredAccounts(accounts);
+                verified = true;
             }
-            if (!remote.matched) {
-                showToast('Mật khẩu không chính xác!', 'error');
-                return;
-            }
-            accounts[username] = { password, createdAt: accounts[username]?.createdAt || Date.now() };
-            saveRegisteredAccounts(accounts);
-            verified = true;
-        } else {
+        }
+
+        if (!supabaseChecked) {
             if (!accounts[username]) {
-                showToast(`Không tìm thấy tài khoản "${username}". Hãy chuyển sang Đăng ký mới!`, 'error');
+                showToast(`Không tìm thấy tài khoản "${username}" (và chưa kết nối được máy chủ).`, 'error');
                 return;
             }
             if (accounts[username].password !== password) {
@@ -4292,16 +4298,11 @@ window.closeConfirmModal = function () {
                 syncVoiceModeUI(false);
                 setQuizMode('random');
 
-                const savedUser = normalizeUsername(localStorage.getItem(STORAGE_KEY_CURRENT_USER));
-                if (savedUser && savedUser !== 'tony_demo' && savedUser !== 'tonydemo') {
-                    enterAppAsUser(savedUser);
-                } else {
-                    currentUsername = '';
-                    window.currentUsername = '';
-                    try { localStorage.removeItem(STORAGE_KEY_CURRENT_USER); } catch (e) {}
-                    document.getElementById('app-screen')?.classList.add('hidden');
-                    document.getElementById('auth-screen')?.classList.remove('hidden');
-                }
+                currentUsername = '';
+                window.currentUsername = '';
+                try { localStorage.removeItem(STORAGE_KEY_CURRENT_USER); } catch (e) {}
+                document.getElementById('app-screen')?.classList.add('hidden');
+                document.getElementById('auth-screen')?.classList.remove('hidden');
             });
         })();
     </script>
@@ -4578,10 +4579,10 @@ window.loadVocabulary = async function () {
     }
   }
 
-  window.verifyAccountOnSupabase = async function (username, password) {
+ window.verifyAccountOnSupabase = async function (username, password) {
     try {
       const user = String(username || '').trim().toLowerCase()
-      if (!user) return { found: false, matched: false }
+      if (!user) return { found: false, matched: false, networkError: false }
 
       const { data, error } = await supabase
         .from('accounts')
@@ -4589,16 +4590,20 @@ window.loadVocabulary = async function () {
         .eq('username', user)
         .limit(1)
 
-      if (error || !Array.isArray(data) || data.length === 0) {
-        return { found: false, matched: false }
+      if (error) {
+        return { found: false, matched: false, networkError: true }
+      }
+      if (!Array.isArray(data) || data.length === 0) {
+        return { found: false, matched: false, networkError: false }
       }
 
       return {
         found: true,
-        matched: data[0].password === password
+        matched: data[0].password === password,
+        networkError: false
       }
     } catch (e) {
-      return { found: false, matched: false }
+      return { found: false, matched: false, networkError: true }
     }
   }
 </script>
