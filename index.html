@@ -1152,6 +1152,8 @@
         enterAppAsUser(username);
         if (typeof window.loadVocabulary === 'function') {
             await window.loadVocabulary();
+        } else {
+            showToast('Chưa kết nối được database nên không tải được từ vựng. Hãy kiểm tra mạng rồi tải lại trang.', 'error');
         }
         showToast(`Xin chào "${username}"!`, 'success');
     }
@@ -1177,15 +1179,8 @@
     document.getElementById('header-account-name').textContent = currentUsername;
     document.getElementById('account-tab-username').textContent = currentUsername;
 
+    // Chỉ dùng database (Supabase): bắt đầu rỗng, dữ liệu thật được tải sau khi đăng nhập
     loadUserData(false);
-    if (allVocab.length > 0 && typeof window.syncLocalVocabToSupabase === 'function') {
-        window.syncLocalVocabToSupabase(currentUsername, allVocab);
-    }
-	setTimeout(() => {
-        if (typeof window.loadVocabulary === 'function') {
-            window.loadVocabulary();
-        }
-    }, 150);
 }
 
             // ==================== GỢI Ý TỰ ĐỘNG IPA / LOẠI TỪ / VÍ DỤ ====================
@@ -1294,43 +1289,14 @@
                 return `${dd}/${mm}/${yyyy}`;
             }
 
-            function persistAllData() {
-                try {
-                    const keys = getUserStorageKeys(currentUsername);
-                    localStorage.setItem(keys.vocab, JSON.stringify(allVocab));
-                    localStorage.setItem(keys.batches, JSON.stringify(allBatches));
-                    localStorage.setItem(keys.history, JSON.stringify(testHistory));
-                } catch (e) {}
-            }
+            // Chế độ chỉ dùng database: mọi thay đổi được ghi thẳng lên Supabase ở từng chỗ gọi,
+            // không còn lưu từ vựng / thư mục / lịch sử vào localStorage.
+            function persistAllData() {}
 
             function loadUserData(seedIfEmpty = false) {
-                try {
-                    const keys = getUserStorageKeys(currentUsername);
-                    const savedVocab = JSON.parse(localStorage.getItem(keys.vocab) || 'null');
-                    const savedBatches = JSON.parse(localStorage.getItem(keys.batches) || 'null');
-                    const savedHistory = JSON.parse(localStorage.getItem(keys.history) || 'null');
-
-                    if (Array.isArray(savedVocab) && Array.isArray(savedBatches)) {
-                        allVocab = savedVocab.map(enrichWordMetadata);
-                        allBatches = savedBatches.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                        testHistory = Array.isArray(savedHistory) ? savedHistory.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)) : [];
-                    } else if (seedIfEmpty) {
-                        const seed = createSeedData();
-                        allBatches = seed.batches.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                        allVocab = seed.vocab;
-                        testHistory = seed.history;
-                        persistAllData();
-                    } else {
-                        allBatches = [];
-                        allVocab = [];
-                        testHistory = [];
-                        persistAllData();
-                    }
-                } catch (e) {
-                    allBatches = [];
-                    allVocab = [];
-                    testHistory = [];
-                }
+                allBatches = [];
+                allVocab = [];
+                testHistory = [];
 
                 resetToReviewSetup();
                 refreshAllViews();
@@ -1373,30 +1339,63 @@
             };
 
           window.syncWordSrsToCloud = async function (wordObj) {
+                window.__srsPendingSyncs = (window.__srsPendingSyncs || 0) + 1;
                 try {
                     const owner = normalizeUsername(currentUsername);
                     if (!window.supabase || !owner || !wordObj || !wordObj.english) return;
                     const folder = String(wordObj.folderName || 'Chung').trim() || 'Chung';
                     const posVal = normalizePosKey(wordObj.pos);
-                    const payload = {
-                        streak: Number(wordObj.streak) || 0,
-                        wrong_count: Number(wordObj.wrongCount) || 0,
-                        correct_count: Number(wordObj.correctCount) || 0,
-                        incomplete_count: Number(wordObj.incompleteCount) || 0,
-                        interval_days: Number(wordObj.intervalDays) || 0,
-                        ease_factor: Number(wordObj.easeFactor) || 2.5,
-                        next_review: Number(wordObj.nextReview) || 0,
-                        last_seen: Number(wordObj.lastSeen) || 0
-                    };
-                    if (wordObj.dbId) {
-                        await window.supabase.from('vocabulary').update(payload).eq('id', wordObj.dbId).eq('owner_username', owner);
-                    } else {
-                        await window.supabase.from('vocabulary').update(payload).eq('owner_username', owner).eq('word', wordObj.english).eq('pos', posVal).eq('folder_name', folder);
+                    let lastError = null;
+
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        try {
+                            // Lấy giá trị mới nhất ở mỗi lần thử để lần thử lại không ghi đè dữ liệu mới bằng dữ liệu cũ
+                            const payload = {
+                                streak: Number(wordObj.streak) || 0,
+                                wrong_count: Number(wordObj.wrongCount) || 0,
+                                correct_count: Number(wordObj.correctCount) || 0,
+                                incomplete_count: Number(wordObj.incompleteCount) || 0,
+                                interval_days: Number(wordObj.intervalDays) || 0,
+                                ease_factor: Number(wordObj.easeFactor) || 2.5,
+                                next_review: Number(wordObj.nextReview) || 0,
+                                last_seen: Number(wordObj.lastSeen) || 0
+                            };
+                            let query = window.supabase.from('vocabulary').update(payload);
+                            if (wordObj.dbId) {
+                                query = query.eq('id', wordObj.dbId).eq('owner_username', owner);
+                            } else {
+                                query = query.eq('owner_username', owner).eq('word', wordObj.english).eq('pos', posVal).eq('folder_name', folder);
+                            }
+                            const { data, error } = await query.select('id');
+                            if (!error) {
+                                if (Array.isArray(data) && data.length === 0) {
+                                    console.warn('Cập nhật SRS không khớp dòng nào trên Supabase:', wordObj.english);
+                                }
+                                return;
+                            }
+                            lastError = error;
+                        } catch (e) {
+                            lastError = e;
+                        }
+                        await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
                     }
-                } catch (e) {
-                    console.warn('Lỗi cập nhật SRS lên Supabase:', e);
+
+                    console.error('Lỗi cập nhật SRS lên Supabase:', lastError);
+                    if (!window.__srsSyncWarned) {
+                        window.__srsSyncWarned = true;
+                        showToast('Chưa lưu được tiến độ lên database (' + ((lastError && lastError.message) || 'lỗi không rõ') + '). Tải lại trang sẽ mất tiến độ!', 'warning');
+                    }
+                } finally {
+                    window.__srsPendingSyncs = Math.max(0, (window.__srsPendingSyncs || 1) - 1);
                 }
             };
+
+            window.addEventListener('beforeunload', function (e) {
+                if ((window.__srsPendingSyncs || 0) > 0) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
 
             window.saveHistoryEntryToCloud = async function (entry) {
                 try {
@@ -4245,6 +4244,7 @@ window.closeConfirmModal = function () {
                 };
             }
 
+            window.showToast = showToast;
             function showToast(message, type = 'info') {
                 const container = document.getElementById('toast-container');
                 const colors = {
@@ -4361,6 +4361,9 @@ window.loadVocabulary = async function () {
 
       if (error) {
         console.warn('Lỗi tải từ vựng từ Supabase:', error)
+        if (typeof showToast === 'function') {
+          showToast('Không tải được dữ liệu từ database: ' + error.message + '. Hãy tải lại trang.', 'error')
+        }
         return []
       }
 
@@ -4441,6 +4444,9 @@ window.loadVocabulary = async function () {
       return rebuiltVocab
     } catch (e) {
       console.warn('Lỗi tải dữ liệu từ Supabase:', e)
+      if (typeof showToast === 'function') {
+        showToast('Không kết nối được database. Hãy kiểm tra mạng rồi tải lại trang.', 'error')
+      }
       return []
     }
   }
