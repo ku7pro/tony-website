@@ -510,6 +510,10 @@
 
                             <!-- Góc trên phải: Chọn giọng đọc + Nút loa -->
                             <div class="flex items-center gap-1.5 ml-auto">
+                                <button type="button" id="btn-toggle-auto-audio" onclick="toggleAutoAudio()" title="Bật / tắt tự động đọc phát âm khi vào câu hỏi" aria-pressed="true" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 transition">
+                                    <i id="auto-audio-icon" class="fa-solid fa-volume-high"></i>
+                                    <span id="auto-audio-label" class="hidden sm:inline">Tự đọc: Bật</span>
+                                </button>
                                 <div class="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 gap-0.5">
                                     <button type="button" id="active-voice-male" onclick="setVoiceMode('male')" title="Giọng Nam" class="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400 transition">
                                         <i class="fa-solid fa-mars text-sky-500 mr-0.5"></i>Nam
@@ -933,6 +937,7 @@
             const STORAGE_KEY_ACCOUNTS = 'vocabtony_accounts_v2';
             const STORAGE_KEY_CURRENT_USER = 'vocabtony_current_user_v2';
             const STORAGE_KEY_VOICE_MODE = 'vocabtony_voice_mode_v2';
+            const STORAGE_KEY_AUTO_AUDIO = 'vocabtony_auto_audio_v2';
             const STORAGE_KEY_THEME = 'vocabtony_theme_v2';
 
             let currentUsername = '';
@@ -952,6 +957,12 @@
             let selectedVoiceMode = ['male', 'female', 'random'].includes(savedVoicePref)
                 ? savedVoicePref
                 : 'random';
+
+            // Tự động đọc phát âm khi vào câu hỏi: mặc định BẬT, nhớ lựa chọn của người dùng cho lần sau
+            let autoAudioEnabled = true;
+            try {
+                autoAudioEnabled = localStorage.getItem(STORAGE_KEY_AUTO_AUDIO) !== '0';
+            } catch (e) {}
 
             // Mặc định chọn sẵn Random cho kiểu ôn tập
             let selectedQuizMode = 'random';
@@ -1733,7 +1744,43 @@
                 return scored[0]?.voice || null;
             }
 
+            function syncAutoAudioUI() {
+                const btn = document.getElementById('btn-toggle-auto-audio');
+                if (!btn) return;
+                const icon = document.getElementById('auto-audio-icon');
+                const label = document.getElementById('auto-audio-label');
+                btn.setAttribute('aria-pressed', autoAudioEnabled ? 'true' : 'false');
+                btn.className = autoAudioEnabled
+                    ? 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition'
+                    : 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 transition';
+                if (icon) icon.className = autoAudioEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+                if (label) label.textContent = autoAudioEnabled ? 'Tự đọc: Bật' : 'Tự đọc: Tắt';
+            }
+
+            window.toggleAutoAudio = function () {
+                autoAudioEnabled = !autoAudioEnabled;
+                try {
+                    localStorage.setItem(STORAGE_KEY_AUTO_AUDIO, autoAudioEnabled ? '1' : '0');
+                } catch (e) {}
+                syncAutoAudioUI();
+
+                const isActivePanel = !document.getElementById('review-active-panel').classList.contains('hidden');
+                const curWord = activeReviewWords[currentWordIdx]?.english;
+                if (!autoAudioEnabled) {
+                    stopAutoAudioSequence();
+                    const statusEl = document.getElementById('audio-status-text');
+                    if (statusEl) statusEl.textContent = 'Nghe';
+                    showToast('Đã tắt tự động đọc phát âm (vẫn bấm nút Nghe được)', 'info');
+                } else {
+                    showToast('Đã bật tự động đọc phát âm', 'info');
+                    if (isActivePanel && curWord && !isCurrentWordAnswered) {
+                        startAutoAudioThreeTimes(curWord);
+                    }
+                }
+            };
+
             function syncVoiceModeUI(shouldPreview = false) {
+                syncAutoAudioUI();
                 const mapIds = [
                     { mode: 'male', setupId: 'setup-voice-male', activeId: 'active-voice-male', activeClass: 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-300 shadow-2xs transition flex items-center gap-1.5', smallActiveClass: 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-300 shadow-2xs transition' },
                     { mode: 'female', setupId: 'setup-voice-female', activeId: 'active-voice-female', activeClass: 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-pink-600 dark:text-pink-300 shadow-2xs transition flex items-center gap-1.5', smallActiveClass: 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-700 text-pink-600 dark:text-pink-300 shadow-2xs transition' },
@@ -1867,6 +1914,13 @@
             function startAutoAudioThreeTimes(wordText) {
                 stopAutoAudioSequence();
                 if (isCurrentWordAnswered) return;
+
+                // Đã tắt tự động đọc: không phát gì, chỉ để sẵn nút "Nghe" bấm tay khi cần
+                if (!autoAudioEnabled) {
+                    const offStatusEl = document.getElementById('audio-status-text');
+                    if (offStatusEl) offStatusEl.textContent = 'Nghe';
+                    return;
+                }
 
                 const cycleId = currentAudioCycleId;
                 let playCount = 0;
