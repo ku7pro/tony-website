@@ -500,44 +500,56 @@
                     <!-- Thẻ câu hỏi chính -->
                     <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-9 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-5 relative overflow-hidden">
                         <!-- Cụm giọng đọc & loa gọn gàng ở góc trên bên phải -->
-                        <div class="flex flex-col gap-2 pb-3 border-b border-slate-100 dark:border-slate-800/80">
-                            <!-- Nhãn thư mục & SRS: luôn nằm 1 dòng, tên thư mục dài sẽ tự rút gọn bằng dấu ... -->
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span id="word-origin-badge" class="min-w-0 truncate px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">Thư mục</span>
-                                <span id="word-srs-badge" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Chuỗi đúng: 0</span>
-                                <span id="word-wrong-badge" class="hidden shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400"></span>
+                        <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+                            <!-- Nhãn dạng biểu tượng: thư mục • chuỗi đúng • còn sai (rê chuột để xem giải thích) -->
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <span id="word-origin-badge" title="Thư mục" class="inline-flex items-center gap-1.5 min-w-0 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300"><i class="fa-solid fa-folder shrink-0"></i><span class="truncate">Thư mục</span></span>
+                                <span id="word-srs-badge" title="Chuỗi đúng liên tiếp" class="inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"><i class="fa-solid fa-fire text-orange-500"></i><span>0</span></span>
+                                <span id="word-wrong-badge" title="Số lần còn sai" class="hidden inline-flex items-center gap-1.5 shrink-0 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400"></span>
                             </div>
 
-                            <!-- Cụm âm thanh: mọi nút có kích thước CỐ ĐỊNH nên không bị xô lệch khi đang đọc -->
-                            <div class="flex items-center justify-end gap-1.5 shrink-0">
-                                <button type="button" id="btn-toggle-auto-audio" onclick="toggleAutoAudio()" title="Bật / tắt tự động đọc phát âm khi vào câu hỏi" aria-pressed="true" class="flex items-center justify-center gap-1.5 shrink-0 h-8 w-8 sm:w-[6.25rem] rounded-xl text-[11px] font-bold whitespace-nowrap border transition bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">
-                                    <i id="auto-audio-icon" class="fa-solid fa-volume-high"></i>
-                                    <span id="auto-audio-label" class="hidden sm:inline">Tự đọc: Bật</span>
-                                </button>
-
-                                <div class="inline-flex items-center shrink-0 h-8 gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                                    <button type="button" id="active-voice-male" onclick="setVoiceMode('male')" title="Giọng Nam" aria-label="Giọng Nam" class="flex items-center justify-center w-8 h-6 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400 transition">
-                                        <i class="fa-solid fa-mars text-sky-500"></i>
+                            <!-- Âm thanh: 1 nút loa + 1 nút răng cưa (mở bảng cài đặt phát âm) -->
+                            <div id="audio-settings-wrap" class="relative shrink-0">
+                                <div class="inline-flex items-center gap-0.5 h-9 p-0.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                    <button type="button" id="btn-replay-audio" onclick="manualReplayOnce()" title="Nghe phát âm" aria-label="Nghe phát âm" class="relative flex items-center justify-center gap-1.5 shrink-0 h-8 w-9 sm:w-[4.75rem] rounded-xl whitespace-nowrap bg-white dark:bg-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950 text-indigo-600 dark:text-indigo-300 font-bold text-xs shadow-2xs transition">
+                                        <span class="relative inline-flex items-center justify-center w-4 h-4">
+                                            <i id="speaker-icon" class="fa-solid fa-volume-high text-sm"></i>
+                                            <span id="audio-waves" class="hidden absolute inset-0 flex items-center justify-center bg-white dark:bg-slate-700">
+                                                <span class="flex items-center gap-0.5 h-3">
+                                                    <span class="wave-bar w-0.5 h-2.5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></span>
+                                                    <span class="wave-bar w-0.5 h-3 bg-indigo-600 dark:bg-indigo-400 rounded-full"></span>
+                                                    <span class="wave-bar w-0.5 h-1.5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></span>
+                                                </span>
+                                            </span>
+                                        </span>
+                                        <span class="hidden sm:inline">Nghe</span>
+                                        <span id="audio-status-text" class="sr-only">Nghe</span>
                                     </button>
-                                    <button type="button" id="active-voice-female" onclick="setVoiceMode('female')" title="Giọng Nữ" aria-label="Giọng Nữ" class="flex items-center justify-center w-8 h-6 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400 transition">
-                                        <i class="fa-solid fa-venus text-pink-500"></i>
-                                    </button>
-                                    <button type="button" id="active-voice-random" onclick="setVoiceMode('random')" title="Ngẫu nhiên Nam / Nữ" aria-label="Giọng ngẫu nhiên Nam / Nữ" class="flex items-center justify-center w-8 h-6 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400 transition">
-                                        <i class="fa-solid fa-shuffle text-indigo-500"></i>
+                                    <button type="button" id="btn-audio-settings" onclick="toggleAudioSettings(event)" title="Cài đặt phát âm" aria-label="Cài đặt phát âm" aria-haspopup="true" aria-expanded="false" class="relative flex items-center justify-center shrink-0 w-8 h-8 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white/70 dark:hover:bg-slate-700/60 transition">
+                                        <i class="fa-solid fa-gear"></i>
+                                        <span id="audio-off-dot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-500 border border-white dark:border-slate-800"></span>
                                     </button>
                                 </div>
 
-                                <button type="button" id="btn-replay-audio" onclick="manualReplayOnce()" title="Nghe phát âm" aria-label="Nghe phát âm" class="group relative flex items-center justify-center gap-1.5 shrink-0 h-8 w-8 sm:w-[7.5rem] sm:pl-2.5 sm:pr-6 rounded-xl whitespace-nowrap bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold text-xs border border-indigo-200 dark:border-indigo-800 transition">
-                                    <i id="speaker-icon" class="fa-solid fa-volume-high text-sm"></i>
-                                    <span id="audio-status-text" class="hidden sm:block min-w-0 truncate">Nghe</span>
-                                    <div id="audio-waves" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2">
-                                        <div class="hidden sm:flex items-center gap-0.5 h-3">
-                                            <span class="wave-bar w-0.5 h-2.5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></span>
-                                            <span class="wave-bar w-0.5 h-3 bg-indigo-600 dark:bg-indigo-400 rounded-full"></span>
-                                            <span class="wave-bar w-0.5 h-1.5 bg-indigo-600 dark:bg-indigo-400 rounded-full"></span>
-                                        </div>
+                                <!-- Bảng cài đặt phát âm -->
+                                <div id="audio-settings-panel" class="hidden absolute right-0 top-full mt-2 z-30 w-64 text-left p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl">
+                                    <div class="px-2 pt-1 pb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-slate-400 dark:text-slate-500">Cài đặt phát âm</div>
+                                    <button type="button" id="btn-toggle-auto-audio" onclick="toggleAutoAudio()" role="switch" aria-checked="true" title="Bật / tắt tự động đọc khi vào câu hỏi" class="w-full flex items-center justify-between gap-3 px-2 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                                        <span class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                                            <i id="auto-audio-icon" class="fa-solid fa-volume-high text-emerald-500"></i>
+                                            <span>Tự động đọc</span>
+                                        </span>
+                                        <span id="auto-audio-track" class="relative inline-block shrink-0 w-9 h-5 rounded-full transition bg-emerald-500">
+                                            <span id="auto-audio-knob" class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform translate-x-4"></span>
+                                        </span>
+                                    </button>
+                                    <div class="px-2 pt-2 pb-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">Giọng đọc</div>
+                                    <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                        <button type="button" id="active-voice-male" onclick="setVoiceMode('male')" title="Giọng Nam" class="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-lg whitespace-nowrap text-xs font-bold text-slate-500 dark:text-slate-400 transition"><i class="fa-solid fa-mars text-sky-500"></i><span>Nam</span></button>
+                                        <button type="button" id="active-voice-female" onclick="setVoiceMode('female')" title="Giọng Nữ" class="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-lg whitespace-nowrap text-xs font-bold text-slate-500 dark:text-slate-400 transition"><i class="fa-solid fa-venus text-pink-500"></i><span>Nữ</span></button>
+                                        <button type="button" id="active-voice-random" onclick="setVoiceMode('random')" title="Ngẫu nhiên Nam / Nữ" class="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-lg whitespace-nowrap text-xs font-bold text-slate-500 dark:text-slate-400 transition"><i class="fa-solid fa-shuffle text-indigo-500"></i><span>Random</span></button>
                                     </div>
-                                </button>
+                                </div>
                             </div>
                         </div>
 
@@ -1750,15 +1762,27 @@
             function syncAutoAudioUI() {
                 const btn = document.getElementById('btn-toggle-auto-audio');
                 if (!btn) return;
+                btn.setAttribute('aria-checked', autoAudioEnabled ? 'true' : 'false');
+
+                const track = document.getElementById('auto-audio-track');
+                const knob = document.getElementById('auto-audio-knob');
                 const icon = document.getElementById('auto-audio-icon');
-                const label = document.getElementById('auto-audio-label');
-                btn.setAttribute('aria-pressed', autoAudioEnabled ? 'true' : 'false');
-                const baseCls = 'flex items-center justify-center gap-1.5 shrink-0 h-8 w-8 sm:w-[6.25rem] rounded-xl text-[11px] font-bold whitespace-nowrap border transition';
-                btn.className = baseCls + (autoAudioEnabled
-                    ? ' bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                    : ' bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700');
-                if (icon) icon.className = autoAudioEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
-                if (label) label.textContent = autoAudioEnabled ? 'Tự đọc: Bật' : 'Tự đọc: Tắt';
+                const offDot = document.getElementById('audio-off-dot');
+                if (track) {
+                    track.className = 'relative inline-block shrink-0 w-9 h-5 rounded-full transition '
+                        + (autoAudioEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600');
+                }
+                if (knob) {
+                    knob.className = 'absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform '
+                        + (autoAudioEnabled ? 'translate-x-4' : 'translate-x-0');
+                }
+                if (icon) {
+                    icon.className = autoAudioEnabled
+                        ? 'fa-solid fa-volume-high text-emerald-500'
+                        : 'fa-solid fa-volume-xmark text-slate-400';
+                }
+                // Chấm vàng trên răng cưa nhắc rằng đang tắt tự đọc
+                if (offDot) offDot.classList.toggle('hidden', autoAudioEnabled);
             }
 
             window.toggleAutoAudio = function () {
@@ -1783,6 +1807,32 @@
                 }
             };
 
+            function closeAudioSettings() {
+                const panel = document.getElementById('audio-settings-panel');
+                const btn = document.getElementById('btn-audio-settings');
+                if (panel) panel.classList.add('hidden');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+
+            window.toggleAudioSettings = function (e) {
+                if (e) e.stopPropagation();
+                const panel = document.getElementById('audio-settings-panel');
+                const btn = document.getElementById('btn-audio-settings');
+                if (!panel) return;
+                const willOpen = panel.classList.contains('hidden');
+                panel.classList.toggle('hidden', !willOpen);
+                if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            };
+
+            // Bấm ra ngoài hoặc nhấn Esc thì đóng bảng cài đặt
+            document.addEventListener('click', function (e) {
+                const wrap = document.getElementById('audio-settings-wrap');
+                if (wrap && !wrap.contains(e.target)) closeAudioSettings();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeAudioSettings();
+            });
+
             function syncVoiceModeUI(shouldPreview = false) {
                 syncAutoAudioUI();
                 const mapIds = [
@@ -1802,8 +1852,8 @@
                     }
                     if (activeEl) {
                         activeEl.className = isSelected
-                            ? 'flex items-center justify-center w-8 h-6 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-2xs transition'
-                            : 'flex items-center justify-center w-8 h-6 rounded-lg text-[11px] font-bold text-slate-500 dark:text-slate-400 transition';
+                            ? 'flex-1 flex items-center justify-center gap-1.5 h-8 rounded-lg whitespace-nowrap text-xs font-bold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-2xs transition'
+                            : 'flex-1 flex items-center justify-center gap-1.5 h-8 rounded-lg whitespace-nowrap text-xs font-bold text-slate-500 dark:text-slate-400 transition';
                     }
                 });
 
@@ -2479,24 +2529,28 @@ window.startReviewSession = function () {
                 const originBadge = document.getElementById('word-origin-badge');
                 const folderLabel = wordObj.folderName || 'Thư mục';
                 if (wordObj.isOldMix) {
-                    originBadge.textContent = `Từ cũ • ${folderLabel}`;
-                    originBadge.className = 'min-w-0 truncate px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300';
+                    originBadge.innerHTML = `<i class="fa-solid fa-clock-rotate-left shrink-0"></i><span class="truncate">${escapeHtml(folderLabel)}</span>`;
+                    originBadge.className = 'inline-flex items-center gap-1.5 min-w-0 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300';
+                    originBadge.title = `Từ cũ • ${folderLabel}`;
                 } else {
-                    originBadge.textContent = `Thư mục: ${folderLabel}`;
-                    originBadge.className = 'min-w-0 truncate px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300';
+                    originBadge.innerHTML = `<i class="fa-solid fa-folder shrink-0"></i><span class="truncate">${escapeHtml(folderLabel)}</span>`;
+                    originBadge.className = 'inline-flex items-center gap-1.5 min-w-0 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300';
+                    originBadge.title = `Thư mục: ${folderLabel}`;
                 }
-                originBadge.title = originBadge.textContent;
 
                 const srsBadge = document.getElementById('word-srs-badge');
                 if (srsBadge) {
-                    srsBadge.textContent = `Chuỗi đúng: ${wordObj.streak || 0}`;
+                    const streakVal = wordObj.streak || 0;
+                    srsBadge.innerHTML = `<i class="fa-solid fa-fire ${streakVal > 0 ? 'text-orange-500' : 'text-slate-400'}"></i><span>${streakVal}</span>`;
+                    srsBadge.title = `Chuỗi đúng liên tiếp: ${streakVal}`;
                 }
 
                 const wrongBadge = document.getElementById('word-wrong-badge');
                 if (wrongBadge) {
                     const wCount = wordObj.wrongCount || 0;
                     if (wCount > 0) {
-                        wrongBadge.textContent = `Còn sai ${wCount} lần`;
+                        wrongBadge.innerHTML = `<i class="fa-solid fa-circle-xmark"></i><span>${wCount}</span>`;
+                        wrongBadge.title = `Còn sai ${wCount} lần`;
                         wrongBadge.classList.remove('hidden');
                     } else {
                         wrongBadge.classList.add('hidden');
