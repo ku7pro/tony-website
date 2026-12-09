@@ -462,9 +462,9 @@
 
                 <!-- Bước 2: Màn hình đang ôn tập / kiểm tra -->
                 <div id="review-active-panel" class="hidden max-w-3xl mx-auto space-y-5">
-                    <!-- Thanh tiến độ, đếm ngược 20s & nút Kết thúc -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-3">
+                    <!-- Thanh tiến độ, đếm ngược 25s & nút Kết thúc -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2 sm:space-y-3">
+                        <div class="flex items-center justify-between gap-2 sm:gap-3">
                             <div class="flex items-center gap-3">
                                 <button type="button" onclick="resetToReviewSetup()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition" title="Quay lại thiết lập">
                                     <i class="fa-solid fa-xmark"></i>
@@ -473,16 +473,16 @@
                                     <span class="text-[11px] font-bold text-slate-400 uppercase">Câu hỏi</span>
                                     <div class="text-sm font-extrabold text-slate-800 dark:text-white">
                                         <span id="review-current-num" class="text-indigo-600 dark:text-indigo-400">1</span> / <span id="review-total-num">10</span>
-                                        <span id="review-question-mode-tag" class="ml-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">Điền từ</span>
+                                        <span id="review-question-mode-tag" class="hidden sm:inline-block ml-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">Điền từ</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Đồng hồ đếm ngược 20 giây + Nút Kết thúc -->
+                            <!-- Đồng hồ đếm ngược 25 giây + Nút Kết thúc -->
                             <div class="flex items-center gap-2.5">
                                 <div id="timer-pill" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 font-mono-code">
                                     <i class="fa-regular fa-clock"></i>
-                                    <span id="timer-seconds-text">20s</span>
+                                    <span id="timer-seconds-text">25s</span>
                                 </div>
 
                                 <button type="button" onclick="finishSessionEarly()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs transition flex items-center gap-1.5">
@@ -491,14 +491,14 @@
                             </div>
                         </div>
 
-                        <!-- Thanh tiến độ thời gian 20s -->
+                        <!-- Thanh tiến độ thời gian 25s -->
                         <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div id="timer-progress-bar" class="h-full bg-emerald-500 transition-all duration-100 ease-linear" style="width: 100%;"></div>
                         </div>
                     </div>
 
                     <!-- Thẻ câu hỏi chính -->
-                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-9 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-5 relative overflow-hidden">
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-9 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-4 sm:space-y-5 relative">
                         <!-- Cụm giọng đọc & loa gọn gàng ở góc trên bên phải -->
                         <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
                             <!-- Nhãn dạng biểu tượng: thư mục • chuỗi đúng • còn sai (rê chuột để xem giải thích) -->
@@ -561,32 +561,21 @@
                             <h2 id="review-vietnamese-meaning" class="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight"></h2>
                         </div>
 
-                        <!-- Thông tin bổ sung (IPA & Ví dụ nếu có) sau khi hoàn thành câu -->
-                        <div id="word-extra-details" class="hidden max-w-xl mx-auto p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-left space-y-2">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                                    IPA: <span id="detail-ipa" class="font-mono-code text-sm"></span>
-                                </div>
-                                <button type="button" id="btn-speak-example" onclick="speakCurrentExample()" class="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950 hover:bg-indigo-200 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition flex items-center gap-1">
-                                    <i class="fa-solid fa-volume-high text-[11px]"></i> Đọc ví dụ
-                                </button>
-                            </div>
-                            <p id="detail-example" class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 italic"></p>
-                        </div>
-
                         <!-- KHU VỰC 1: ĐIỀN TỪ (NHẬP TỪNG KÝ TỰ) -->
                         <div id="input-area-fill" class="space-y-3 pt-1">
                             <div id="char-slots-container" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5"></div>
                         </div>
 
                         <!-- KHU VỰC 2: CHỌN ĐÁP ÁN (TRẮC NGHIỆM 4 LỰA CHỌN) -->
-                        <div id="input-area-choice" class="hidden max-w-xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-left"></div>
+                        <div id="input-area-choice" class="hidden max-w-xl mx-auto grid grid-cols-2 gap-2 sm:gap-3 pt-1 text-left"></div>
 
-                        <!-- Thông báo phản hồi đúng/sai / hết giờ -->
-                        <div id="review-feedback-banner" class="hidden max-w-lg mx-auto p-4 rounded-2xl font-bold text-sm transition"></div>
+                        <!-- Thông báo phản hồi đúng/sai/hết giờ: khung giữ chỗ có chiều cao CỐ ĐỊNH nên hiện đáp án không làm tụt giao diện -->
+                        <div id="review-feedback-slot" class="max-w-lg mx-auto min-h-[4rem] sm:min-h-[4.75rem] flex items-center justify-center">
+                            <div id="review-feedback-banner" class="hidden w-full rounded-2xl px-4 py-2 text-center"></div>
+                        </div>
 
                         <!-- Các nút phụ trợ & Nút Câu tiếp theo (Space / Enter / Click) -->
-                        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-3">
+                        <div class="sticky bottom-0 z-10 -mx-4 sm:-mx-9 px-4 sm:px-9 min-h-[4.25rem] sm:min-h-[4.75rem] pt-2 pb-2 sm:pt-3 sm:pb-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-center gap-3">
                             <button type="button" onclick="revealCurrentAnswer()" id="btn-show-answer" class="px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-eye"></i> Xem đáp án
                             </button>
@@ -996,7 +985,7 @@
             let currentQuestionResolvedMode = 'fill';
             let currentChoiceOptions = [];
 
-            // Đếm ngược 20 giây mỗi từ
+            // Đếm ngược 25 giây mỗi từ (QUESTION_TIME_SEC)
             let countdownInterval = null;
             let remainingSeconds = QUESTION_TIME_SEC;
 
@@ -1650,7 +1639,7 @@
                 } catch (e) {}
             }
 
-            // Âm thanh "ố ô" khi hết 20 giây mà chưa hoàn thành
+            // Âm thanh "ố ô" khi hết giờ mà chưa hoàn thành
             function playOhOhSound() {
                 try {
                     const ctx = ensureAudioContext();
@@ -2126,12 +2115,8 @@
                 document.querySelectorAll('.char-slot-input').forEach(inp => (inp.disabled = true));
                 document.querySelectorAll('.choice-option-btn').forEach(btn => (btn.disabled = true));
 
-                const feedbackEl = document.getElementById('review-feedback-banner');
-                feedbackEl.innerHTML = `<i class="fa-solid fa-hourglass-end mr-1.5"></i> Hết 25 giây! Đáp án: <span class="underline font-mono-code">${escapeHtml(wordObj.english)}</span> • <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-xs font-extrabold">Tính 1 lần sai</span>`;
-                feedbackEl.className = 'max-w-lg mx-auto p-4 rounded-2xl font-bold text-sm bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border-2 border-amber-400';
-                feedbackEl.classList.remove('hidden');
+                showFeedbackBanner('info', `Hết ${QUESTION_TIME_SEC} giây • Đáp án`, 'fa-solid fa-hourglass-end', wordObj.english);
 
-                showWordDetailsBox(wordObj);
                 recordReviewOutcome(wordObj, 'incomplete', 'Hết giờ', 'Hết giờ');
             }
 
@@ -2588,8 +2573,6 @@ window.startReviewSession = function () {
                 }
                 document.getElementById('review-vietnamese-meaning').textContent = wordObj.vietnamese;
 
-                document.getElementById('word-extra-details').classList.add('hidden');
-
                 const feedbackEl = document.getElementById('review-feedback-banner');
                 feedbackEl.classList.add('hidden');
                 document.getElementById('btn-show-answer').classList.remove('hidden');
@@ -2613,29 +2596,45 @@ window.startReviewSession = function () {
                     if (firstSlot) setTimeout(() => firstSlot.focus(), 50);
                 }
 
+                // Điện thoại: đưa thẻ câu hỏi lên sát dưới thanh tiêu đề để thấy trọn câu hỏi + đáp án + nút tiếp theo mà không phải vuốt
+                if (window.innerWidth < 640) {
+                    const panelEl = document.getElementById('review-active-panel');
+                    const headerEl = document.querySelector('header');
+                    if (panelEl) {
+                        const offset = (headerEl ? headerEl.getBoundingClientRect().height : 0) + 8;
+                        window.scrollTo({ top: Math.max(0, panelEl.getBoundingClientRect().top + window.scrollY - offset), behavior: 'auto' });
+                    }
+                }
+
                 startAutoAudioThreeTimes(wordObj.english);
                 startQuestionTimer();
             }
 
-            function showWordDetailsBox(wordObj) {
-                const box = document.getElementById('word-extra-details');
-                const ipaEl = document.getElementById('detail-ipa');
-                const exEl = document.getElementById('detail-example');
-                const speakExBtn = document.getElementById('btn-speak-example');
-                if (!box) return;
+            // Hiển thị phản hồi: dòng nhỏ là trạng thái, dòng lớn bên dưới là ĐÁP ÁN để dễ nhìn
+            function showFeedbackBanner(kind, title, iconClass, answerText) {
+                const feedbackEl = document.getElementById('review-feedback-banner');
+                if (!feedbackEl) return;
+                const themes = {
+                    correct: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
+                    wrong: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800',
+                    info: 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800'
+                };
+                const answerSize = String(answerText).length > 16 ? 'text-xl' : 'text-2xl sm:text-3xl';
+                feedbackEl.className = 'w-full rounded-2xl px-4 py-2 text-center ' + (themes[kind] || themes.info);
+                feedbackEl.innerHTML = `
+                    <div class="flex items-center justify-center gap-1.5 text-xs font-bold opacity-90"><i class="${iconClass}"></i><span>${escapeHtml(title)}</span></div>
+                    <div class="font-mono-code ${answerSize} font-extrabold leading-tight tracking-wide break-words">${escapeHtml(answerText)}</div>`;
+                feedbackEl.classList.remove('hidden');
 
-                const hasIpa = Boolean((wordObj.ipa || '').trim());
-                const hasExample = Boolean((wordObj.example || '').trim()) && !String(wordObj.example).startsWith('Practice using "');
-
-                if (!hasIpa && !hasExample) {
-                    box.classList.add('hidden');
-                    return;
+                // Điện thoại màn hình thấp: chỉ khi khung đáp án bị thanh nút phía dưới che thì mới cuộn nhẹ để thấy đáp án
+                if (window.innerWidth < 640) {
+                    const slotEl = document.getElementById('review-feedback-slot');
+                    const footEl = document.getElementById('btn-skip-word')?.parentElement;
+                    if (slotEl && footEl) {
+                        const overlap = slotEl.getBoundingClientRect().bottom - footEl.getBoundingClientRect().top;
+                        if (overlap > 0) window.scrollBy({ top: overlap + 8, behavior: 'auto' });
+                    }
                 }
-
-                if (ipaEl) ipaEl.textContent = hasIpa ? wordObj.ipa : '';
-                if (exEl) exEl.textContent = hasExample ? `“${wordObj.example}”` : '';
-                if (speakExBtn) speakExBtn.classList.toggle('hidden', !hasExample);
-                box.classList.remove('hidden');
             }
 
             function scheduleAutoAdvanceAfterDelay(delayMs = 1100) {
@@ -2807,12 +2806,8 @@ window.startReviewSession = function () {
                     const wordObj = activeReviewWords[currentWordIdx];
                     const hadMistake = Boolean(wordObj._sessionMarkedWrong);
 
-                    const feedbackEl = document.getElementById('review-feedback-banner');
-                    feedbackEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> CHÍNH XÁC! <span class="font-mono-code">${escapeHtml(wordObj.english)}</span>`;
-                    feedbackEl.className = 'max-w-lg mx-auto p-4 rounded-2xl font-extrabold text-sm bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
-                    feedbackEl.classList.remove('hidden');
+                    showFeedbackBanner('correct', 'CHÍNH XÁC!', 'fa-solid fa-circle-check', wordObj.english);
 
-                    showWordDetailsBox(wordObj);
                     recordReviewOutcome(
                         wordObj,
                         hadMistake ? 'wrong' : 'correct',
@@ -2850,10 +2845,10 @@ window.startReviewSession = function () {
                 currentChoiceOptions.forEach((opt, idx) => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'choice-option-btn p-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-slate-800 text-left font-bold text-sm text-slate-800 dark:text-white transition flex items-center gap-3';
+                    btn.className = 'choice-option-btn p-2.5 sm:p-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-slate-800 text-left font-bold text-sm text-slate-800 dark:text-white transition flex items-center gap-2 sm:gap-3';
                     btn.innerHTML = `
-                        <span class="w-7 h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-extrabold text-indigo-600 dark:text-indigo-400 shrink-0">${letters[idx]}</span>
-                        <span class="font-mono-code text-base">${escapeHtml(opt.english)}</span>
+                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-extrabold text-indigo-600 dark:text-indigo-400 shrink-0">${letters[idx]}</span>
+                        <span class="font-mono-code text-sm sm:text-base min-w-0 break-words">${escapeHtml(opt.english)}</span>
                     `;
                     btn.title = `Phím ${letters[idx]}`;
                     btn.onclick = () => handleSelectChoiceOption(btn, opt);
@@ -2871,29 +2866,23 @@ window.startReviewSession = function () {
                 const allBtns = [...document.querySelectorAll('.choice-option-btn')];
                 allBtns.forEach(b => (b.disabled = true));
 
-                const feedbackEl = document.getElementById('review-feedback-banner');
-
                 if (opt.isCorrect) {
                     playTingTingSound();
-                    clickedBtn.className = 'choice-option-btn p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-left font-extrabold text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-3';
-                    feedbackEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> CHÍNH XÁC! <span class="font-mono-code">${escapeHtml(wordObj.english)}</span>`;
-                    feedbackEl.className = 'max-w-lg mx-auto p-4 rounded-2xl font-extrabold text-sm bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+                    clickedBtn.className = 'choice-option-btn p-2.5 sm:p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-left font-extrabold text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-2 sm:gap-3';
+                    showFeedbackBanner('correct', 'CHÍNH XÁC!', 'fa-solid fa-circle-check', wordObj.english);
                     recordReviewOutcome(wordObj, 'correct', opt.english, 'Đúng');
                 } else {
                     playOhOhSound();
-                    clickedBtn.className = 'choice-option-btn p-3.5 rounded-2xl border-2 border-rose-600 bg-rose-50 dark:bg-rose-950/60 text-left font-extrabold text-sm text-rose-700 dark:text-rose-300 flex items-center gap-3';
+                    clickedBtn.className = 'choice-option-btn p-2.5 sm:p-3.5 rounded-2xl border-2 border-rose-600 bg-rose-50 dark:bg-rose-950/60 text-left font-extrabold text-sm text-rose-700 dark:text-rose-300 flex items-center gap-2 sm:gap-3';
                     allBtns.forEach((b, idx) => {
                         if (currentChoiceOptions[idx]?.isCorrect) {
-                            b.className = 'choice-option-btn p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-left font-extrabold text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-3';
+                            b.className = 'choice-option-btn p-2.5 sm:p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-left font-extrabold text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-2 sm:gap-3';
                         }
                     });
-                    feedbackEl.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1.5"></i> Chưa đúng! Đáp án là: <span class="underline font-mono-code">${escapeHtml(wordObj.english)}</span>`;
-                    feedbackEl.className = 'max-w-lg mx-auto p-4 rounded-2xl font-bold text-sm bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800';
+                    showFeedbackBanner('wrong', 'Chưa đúng • Đáp án là', 'fa-solid fa-circle-xmark', wordObj.english);
                     recordReviewOutcome(wordObj, 'wrong', opt.english, 'Sai');
                 }
 
-                feedbackEl.classList.remove('hidden');
-                showWordDetailsBox(wordObj);
             }
 
             window.revealCurrentAnswer = function () {
@@ -2914,16 +2903,11 @@ window.startReviewSession = function () {
                 document.querySelectorAll('.choice-option-btn').forEach((btn, idx) => {
                     btn.disabled = true;
                     if (currentChoiceOptions[idx]?.isCorrect) {
-                        btn.className = 'choice-option-btn p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-left font-extrabold text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-3';
+                        btn.className = 'choice-option-btn p-2.5 sm:p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-left font-extrabold text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-2 sm:gap-3';
                     }
                 });
 
-                const feedbackEl = document.getElementById('review-feedback-banner');
-                feedbackEl.innerHTML = `<i class="fa-solid fa-lightbulb mr-1.5"></i> Đáp án: <span class="underline font-mono-code">${escapeHtml(wordObj.english)}</span> • <span class="px-2 py-0.5 rounded bg-amber-200 text-amber-950 text-xs font-extrabold">Tính 1 lần sai</span>`;
-                feedbackEl.className = 'max-w-lg mx-auto p-4 rounded-2xl font-bold text-sm bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300';
-                feedbackEl.classList.remove('hidden');
-
-                showWordDetailsBox(wordObj);
+                showFeedbackBanner('info', 'Đáp án', 'fa-solid fa-lightbulb', wordObj.english);
                 recordReviewOutcome(wordObj, 'incomplete', 'Xem đáp án', 'Xem đáp án');
             };
 
@@ -2962,7 +2946,7 @@ window.startReviewSession = function () {
                 }
                 if (nextBtn) {
                     nextBtn.classList.remove('hidden');
-                    setTimeout(() => nextBtn.focus(), 40);
+                    setTimeout(() => nextBtn.focus({ preventScroll: true }), 40);
                 }
 
                 // Bỏ qua / xem đáp án / hết giờ ('incomplete') được tính là 1 lần sai
