@@ -52,7 +52,7 @@
         }
         @media (pointer: coarse), (max-width: 640px) {
             /* iPhone tự phóng to trang khi chạm vào ô nhập có chữ nhỏ hơn 16px */
-            input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.char-slot-input),
+            input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.char-slot-input):not(.study-slot-input),
             select, textarea {
                 font-size: 16px !important;
             }
@@ -82,6 +82,9 @@
             outline: none;
             transform: translateY(-2px);
         }
+        /* Tab Học bài: chữ gợi ý mờ trong ô điền từ */
+        .study-slot-input::placeholder { color: #94a3b8; opacity: 0.55; }
+        .dark .study-slot-input::placeholder { color: #94a3b8; opacity: 0.4; }
         .char-correct {
             color: #16a34a !important;
             border-color: #16a34a !important;
@@ -279,6 +282,9 @@
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto gap-2 py-2">
                     <button type="button" onclick="switchMainTab('review')" id="nav-review" class="main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow-sm transition">
                         <i class="fa-solid fa-brain"></i> Ôn tập
+                    </button>
+                    <button type="button" onclick="switchMainTab('study')" id="nav-study" class="main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-indigo-600 transition">
+                        <i class="fa-solid fa-book-open"></i> Học bài
                     </button>
                     <button type="button" onclick="switchMainTab('add')" id="nav-add" class="main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:text-indigo-600 transition">
                         <i class="fa-solid fa-circle-plus"></i> Thêm từ & Import Excel
@@ -637,6 +643,115 @@
             </section>
 
             <!-- ==================== THÊM TỪ VỰNG & IMPORT EXCEL ==================== -->
+            <!-- ==================== MỤC HỌC BÀI ==================== -->
+            <section id="section-study" class="hidden space-y-6">
+                <!-- Bước 1: Chọn thư mục để học -->
+                <div id="study-setup-panel" class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-4xl mx-auto space-y-6">
+                    <div class="flex items-center gap-3 pb-5 border-b border-slate-100 dark:border-slate-800">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Học bài</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Chọn 1 hoặc nhiều thư mục. Sẽ học toàn bộ từ trong thư mục, thứ tự được xáo trộn mỗi lần học.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <label class="text-sm font-bold text-slate-800 dark:text-slate-200">Chọn thư mục:</label>
+                            <span id="study-summary" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400"></span>
+                        </div>
+
+                        <div class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div class="relative flex-1">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+                                    <input type="text" id="study-folder-search" oninput="renderStudyFolderList()" placeholder="Tìm nhanh tên thư mục..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" onclick="selectAllStudyFolders(true)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition">Chọn tất cả</button>
+                                    <button type="button" onclick="selectAllStudyFolders(false)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition">Bỏ chọn</button>
+                                </div>
+                            </div>
+                            <div id="study-folder-list" class="max-h-72 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-700/70 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700"></div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-start-study" onclick="startStudySession()" disabled class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md shadow-emerald-500/25 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-play"></i> <span id="btn-start-study-label">Bắt đầu học</span>
+                    </button>
+                </div>
+
+                <!-- Bước 2: Đang học -->
+                <div id="study-active-panel" class="hidden max-w-3xl mx-auto space-y-5">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2 sm:space-y-3">
+                        <div class="flex items-center justify-between gap-2 sm:gap-3">
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-400 uppercase">Học bài</span>
+                                <div class="text-sm font-extrabold text-slate-800 dark:text-white">
+                                    <span id="study-current-num" class="text-emerald-600 dark:text-emerald-400">1</span> / <span id="study-total-num">10</span>
+                                </div>
+                            </div>
+                            <button type="button" onclick="finishStudySession()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-flag-checkered"></i> Kết thúc
+                            </button>
+                        </div>
+                        <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div id="study-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-9 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-4 sm:space-y-5 relative">
+                        <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800/80">
+                            <span id="study-folder-badge" title="Thư mục" class="inline-flex items-center gap-1.5 min-w-0 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-folder shrink-0"></i><span class="truncate">Thư mục</span></span>
+                            <!-- Cụm nút phát âm (loa + răng cưa) được chuyển vào đây khi đang ở tab Học bài -->
+                            <div id="study-audio-slot" class="shrink-0"></div>
+                        </div>
+
+                        <!-- Ô điền từ: chữ mờ hiện sẵn, gõ lại cho khớp -->
+                        <div id="study-char-slots" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 pt-1"></div>
+
+                        <!-- Nghĩa tiếng Việt: ẩn cho đến khi gõ đúng (khung giữ chỗ cố định nên không bị tụt giao diện) -->
+                        <div id="study-meaning-area" class="relative min-h-[6.5rem] sm:min-h-[7.5rem] flex flex-col items-center justify-center gap-1.5">
+                            <p id="study-hint" class="absolute inset-0 flex items-center justify-center px-4 text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-500">Gõ lại từ mờ phía trên cho khớp để xem nghĩa</p>
+                            <span id="study-word-pos" class="invisible px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold italic">&nbsp;</span>
+                            <h2 id="study-vietnamese-meaning" class="invisible text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">&nbsp;</h2>
+                        </div>
+
+                        <div class="sticky bottom-0 z-10 -mx-4 sm:-mx-9 px-4 sm:px-9 min-h-[4.25rem] sm:min-h-[4.75rem] pt-2 pb-2 sm:pt-3 sm:pb-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-center gap-3">
+                            <button type="button" onclick="skipStudyWord()" id="btn-study-skip" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-forward"></i> Bỏ qua từ này
+                            </button>
+                            <button type="button" onclick="advanceStudy()" id="btn-study-next" class="hidden px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md shadow-emerald-500/25 transition flex items-center gap-2">
+                                <span>Từ tiếp theo</span>
+                                <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-mono-code">Space / Enter</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bước 3: Học xong -->
+                <div id="study-done-panel" class="hidden max-w-xl mx-auto bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-5">
+                    <div class="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl mx-auto">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Hoàn thành buổi học!</h2>
+                        <p id="study-done-text" class="text-sm text-slate-500 dark:text-slate-400"></p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                        <button type="button" onclick="startStudySession()" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md shadow-emerald-500/25 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate-right"></i> Học lại (xáo trộn)
+                        </button>
+                        <button type="button" onclick="backToStudySetup()" class="px-5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-folder-tree"></i> Chọn thư mục khác
+                        </button>
+                    </div>
+                </div>
+            </section>
+
           <!-- ==================== THÊM TỪ VỰNG & IMPORT EXCEL ==================== -->
             <section id="section-add" class="hidden space-y-6">
                 <!-- Chọn hoặc tạo thư mục (dùng chung cho cả 3 tab) -->
@@ -967,6 +1082,17 @@
             try {
                 autoAudioEnabled = localStorage.getItem(STORAGE_KEY_AUTO_AUDIO) !== '0';
             } catch (e) {}
+
+            // Tab Học bài (không lưu lịch sử, không chấm điểm, không đếm giờ)
+            let studySelectedFolderIds = [];
+            let studyWords = [];
+            let studyIdx = 0;
+            let studyWordDone = false;
+            let studyActive = false;
+
+            // Phát âm dùng chung cho Ôn tập và Học bài: 'review' | 'study'
+            let audioContext = 'review';
+            let audioWrapHome = null;
 
             // Mặc định chọn sẵn Random cho kiểu ôn tập
             let selectedQuizMode = 'random';
@@ -1337,6 +1463,7 @@
                 allVocab = [];
                 testHistory = [];
 
+                resetStudyState();
                 resetToReviewSetup();
                 refreshAllViews();
                 window.allVocab = allVocab;
@@ -1361,6 +1488,8 @@
                 syncReviewScopeUI();
                 renderReviewFolderList();
                 updateReviewPoolAndCounts();
+                renderStudyFolderList();
+                updateStudySummary();
                 renderVocabularyList();
                 renderTestHistory();
                 renderAccountStats();
@@ -1781,8 +1910,9 @@
                 } catch (e) {}
                 syncAutoAudioUI();
 
-                const isActivePanel = !document.getElementById('review-active-panel').classList.contains('hidden');
-                const curWord = activeReviewWords[currentWordIdx]?.english;
+                const audioState = getAudioState();
+                const isActivePanel = audioState.active;
+                const curWord = audioState.word;
                 if (!autoAudioEnabled) {
                     stopAutoAudioSequence();
                     const statusEl = document.getElementById('audio-status-text');
@@ -1790,7 +1920,7 @@
                     showToast('Đã tắt tự động đọc phát âm (vẫn bấm nút Nghe được)', 'info');
                 } else {
                     showToast('Đã bật tự động đọc phát âm', 'info');
-                    if (isActivePanel && curWord && !isCurrentWordAnswered) {
+                    if (isActivePanel && curWord && !audioState.answered) {
                         startAutoAudioThreeTimes(curWord);
                     }
                 }
@@ -1872,9 +2002,10 @@
 
                 if (shouldPreview) {
                     showToast(`Đã chọn ${modeLabels[selectedVoiceMode]}`, 'info');
-                    const isActivePanel = !document.getElementById('review-active-panel').classList.contains('hidden');
-                    const curWord = activeReviewWords[currentWordIdx]?.english;
-                    if (isActivePanel && curWord && !isCurrentWordAnswered) {
+                    const audioState = getAudioState();
+                    const isActivePanel = audioState.active;
+                    const curWord = audioState.word;
+                    if (isActivePanel && curWord && !audioState.answered) {
                         startAutoAudioThreeTimes(curWord);
                     }
                 }
@@ -1976,9 +2107,34 @@
                 if (wavesEl) wavesEl.classList.add('hidden');
             }
 
+            // Trạng thái hiện tại của phần phát âm (theo tab đang dùng)
+            function getAudioState() {
+                if (audioContext === 'study') {
+                    const w = studyWords[studyIdx];
+                    return { active: studyActive, word: w ? w.english : '', answered: studyWordDone };
+                }
+                const panel = document.getElementById('review-active-panel');
+                const rw = activeReviewWords[currentWordIdx];
+                return {
+                    active: Boolean(panel) && !panel.classList.contains('hidden'),
+                    word: rw ? rw.english : '',
+                    answered: isCurrentWordAnswered
+                };
+            }
+
+            // Chuyển cụm nút phát âm (loa + răng cưa) sang tab đang dùng; slotId = null nghĩa là trả về chỗ cũ (tab Ôn tập)
+            function mountAudioCluster(slotId) {
+                const wrap = document.getElementById('audio-settings-wrap');
+                if (!wrap) return;
+                if (!audioWrapHome) audioWrapHome = wrap.parentElement;
+                const target = slotId ? document.getElementById(slotId) : audioWrapHome;
+                if (target && wrap.parentElement !== target) target.appendChild(wrap);
+                closeAudioSettings();
+            }
+
             function startAutoAudioThreeTimes(wordText) {
                 stopAutoAudioSequence();
-                if (isCurrentWordAnswered) return;
+                if (getAudioState().answered) return;
 
                 // Đã tắt tự động đọc: không phát gì, chỉ để sẵn nút "Nghe" bấm tay khi cần
                 if (!autoAudioEnabled) {
@@ -1992,16 +2148,17 @@
                 const maxPlays = 3;
                 const statusEl = document.getElementById('audio-status-text');
                 const wavesEl = document.getElementById('audio-waves');
+                const isStudy = audioContext === 'study';
 
                 function playNextIteration() {
-                    if (cycleId !== currentAudioCycleId || isCurrentWordAnswered) return;
+                    if (cycleId !== currentAudioCycleId || getAudioState().answered) return;
                     playCount++;
                     if (playCount <= maxPlays) {
                         if (statusEl) statusEl.textContent = `Đọc ${playCount}/3`;
                         if (wavesEl) wavesEl.classList.remove('hidden');
 
                         speakEnglishWordOnce(wordText, () => {
-                            if (cycleId !== currentAudioCycleId || isCurrentWordAnswered) return;
+                            if (cycleId !== currentAudioCycleId || getAudioState().answered) return;
                             if (wavesEl) wavesEl.classList.add('hidden');
                             if (playCount < maxPlays) {
                                 if (statusEl) statusEl.textContent = `Lần ${playCount + 1}/3`;
@@ -2013,22 +2170,23 @@
                     }
                 }
 
-                // Chờ 3 giây khi mới vào câu để người dùng kịp đọc nghĩa tiếng Việt
-                if (statusEl) statusEl.textContent = '3s...';
+                // Ôn tập: chờ 3 giây để người dùng kịp đọc nghĩa tiếng Việt.
+                // Học bài: từ đã hiện sẵn nên đọc gần như ngay.
+                if (statusEl) statusEl.textContent = isStudy ? 'Nghe' : '3s...';
                 if (wavesEl) wavesEl.classList.add('hidden');
-                audioSequenceTimer = setTimeout(playNextIteration, 3000);
+                audioSequenceTimer = setTimeout(playNextIteration, isStudy ? 600 : 3000);
             }
 
             window.manualReplayOnce = function () {
-                const wordObj = activeReviewWords[currentWordIdx];
-                if (!wordObj) return;
+                const curWordText = getAudioState().word;
+                if (!curWordText) return;
                 stopAutoAudioSequence();
                 const cycleId = currentAudioCycleId;
                 const statusEl = document.getElementById('audio-status-text');
                 const wavesEl = document.getElementById('audio-waves');
                 if (statusEl) statusEl.textContent = 'Đang đọc';
                 if (wavesEl) wavesEl.classList.remove('hidden');
-                speakEnglishWordOnce(wordObj.english, () => {
+                speakEnglishWordOnce(curWordText, () => {
                     if (cycleId !== currentAudioCycleId) return;
                     if (wavesEl) wavesEl.classList.add('hidden');
                     if (statusEl) statusEl.textContent = 'Nghe lại';
@@ -4419,12 +4577,390 @@ window.closeConfirmModal = function () {
             }
 
             // ==================== ĐIỀU HƯỚNG TAB CHÍNH & TIỆN ÍCH ====================
+// ==================== HỌC BÀI ====================
+            // Chọn thư mục -> học toàn bộ từ (xáo trộn). Không chấm điểm, không lưu lịch sử, không đếm giờ,
+            // không đụng tới dữ liệu ôn tập (số lần sai, chuỗi đúng, lịch ôn...).
+            function showStudyPanel(which) {
+                ['setup', 'active', 'done'].forEach(name => {
+                    const el = document.getElementById(`study-${name}-panel`);
+                    if (el) el.classList.toggle('hidden', name !== which);
+                });
+            }
+
+            function resetStudyState() {
+                stopAutoAudioSequence();
+                studySelectedFolderIds = [];
+                studyWords = [];
+                studyIdx = 0;
+                studyWordDone = false;
+                studyActive = false;
+                showStudyPanel('setup');
+                renderStudyFolderList();
+                updateStudySummary();
+            }
+
+            window.renderStudyFolderList = function () {
+                const container = document.getElementById('study-folder-list');
+                if (!container) return;
+
+                // Bỏ các thư mục đã bị xóa khỏi danh sách đang chọn
+                const existingIds = new Set(allBatches.map(b => b.id));
+                studySelectedFolderIds = studySelectedFolderIds.filter(id => existingIds.has(id));
+
+                if (allBatches.length === 0) {
+                    container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Chưa có thư mục nào. Hãy thêm từ vựng ở tab "Thêm từ & Import Excel".</div>`;
+                    return;
+                }
+
+                const query = (document.getElementById('study-folder-search')?.value || '').toLowerCase().trim();
+                const selectedSet = new Set(studySelectedFolderIds);
+                const filtered = allBatches.filter(b => (b.folderName || b.label || '').toLowerCase().includes(query));
+
+                if (filtered.length === 0) {
+                    container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Không tìm thấy thư mục phù hợp.</div>`;
+                    return;
+                }
+
+                container.innerHTML = filtered.map(b => {
+                    const checked = selectedSet.has(b.id);
+                    const count = allVocab.filter(w => w.batchId === b.id).length;
+                    const fp = getFolderProgress(b.id);
+                    const title = b.folderName || b.label || 'Thư mục';
+                    return `
+                        <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-emerald-50/60 dark:hover:bg-slate-800/80 transition select-none">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleStudyFolder('${escapeAttr(b.id)}')" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-extrabold text-slate-800 dark:text-white truncate">${escapeHtml(title)}</div>
+                                    <div class="text-[11px] text-slate-400">${count} từ</div>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${fp.cls} shrink-0">${fp.label}</span>
+                        </label>`;
+                }).join('');
+            };
+
+            function updateStudySummary() {
+                const summaryEl = document.getElementById('study-summary');
+                const startBtn = document.getElementById('btn-start-study');
+                const labelEl = document.getElementById('btn-start-study-label');
+                const selectedSet = new Set(studySelectedFolderIds);
+                const totalWords = allVocab.filter(w => selectedSet.has(w.batchId)).length;
+
+                if (summaryEl) {
+                    summaryEl.textContent = selectedSet.size > 0
+                        ? `Đã chọn ${selectedSet.size} thư mục (${totalWords} từ)`
+                        : 'Chưa chọn thư mục nào';
+                }
+                if (startBtn) startBtn.disabled = totalWords === 0;
+                if (labelEl) labelEl.textContent = totalWords > 0 ? `Bắt đầu học (${totalWords} từ)` : 'Bắt đầu học';
+            }
+
+            window.toggleStudyFolder = function (folderId) {
+                const idx = studySelectedFolderIds.indexOf(folderId);
+                if (idx >= 0) studySelectedFolderIds.splice(idx, 1);
+                else studySelectedFolderIds.push(folderId);
+                updateStudySummary();
+            };
+
+            window.selectAllStudyFolders = function (shouldSelect) {
+                const query = (document.getElementById('study-folder-search')?.value || '').toLowerCase().trim();
+                const filteredIds = allBatches
+                    .filter(b => (b.folderName || b.label || '').toLowerCase().includes(query))
+                    .map(b => b.id);
+                const current = new Set(studySelectedFolderIds);
+                filteredIds.forEach(id => (shouldSelect ? current.add(id) : current.delete(id)));
+                studySelectedFolderIds = [...current];
+                renderStudyFolderList();
+                updateStudySummary();
+            };
+
+            window.startStudySession = function () {
+                const selectedSet = new Set(studySelectedFolderIds);
+                const pool = allVocab.filter(w => selectedSet.has(w.batchId) && w.english);
+                if (pool.length === 0) {
+                    showToast('Hãy chọn ít nhất 1 thư mục có từ vựng để học.', 'warning');
+                    return;
+                }
+
+                stopAutoAudioSequence();
+                // Sao chép dữ liệu để việc học không làm thay đổi từ vựng gốc; xáo trộn mỗi lần học
+                studyWords = shuffleArray(pool.map(w => ({
+                    id: w.id,
+                    english: w.english,
+                    vietnamese: w.vietnamese,
+                    pos: w.pos,
+                    folderName: w.folderName
+                })));
+                studyIdx = 0;
+                studyWordDone = false;
+                studyActive = true;
+
+                audioContext = 'study';
+                mountAudioCluster('study-audio-slot');
+                showStudyPanel('active');
+                loadStudyWord();
+            };
+
+            function loadStudyWord() {
+                const word = studyWords[studyIdx];
+                if (!word) {
+                    showStudyDone();
+                    return;
+                }
+                stopAutoAudioSequence();
+                studyWordDone = false;
+
+                document.getElementById('study-current-num').textContent = studyIdx + 1;
+                document.getElementById('study-total-num').textContent = studyWords.length;
+                document.getElementById('study-progress-bar').style.width = `${Math.round(((studyIdx + 1) / studyWords.length) * 100)}%`;
+
+                const folderLabel = word.folderName || 'Thư mục';
+                const folderBadge = document.getElementById('study-folder-badge');
+                folderBadge.innerHTML = `<i class="fa-solid fa-folder shrink-0"></i><span class="truncate">${escapeHtml(folderLabel)}</span>`;
+                folderBadge.title = `Thư mục: ${folderLabel}`;
+
+                // Ẩn nghĩa tiếng Việt cho đến khi gõ đúng (vẫn giữ chỗ để không bị tụt giao diện)
+                document.getElementById('study-hint').classList.remove('hidden');
+                const posEl = document.getElementById('study-word-pos');
+                const meaningEl = document.getElementById('study-vietnamese-meaning');
+                posEl.classList.add('invisible');
+                meaningEl.classList.add('invisible');
+                posEl.innerHTML = '&nbsp;';
+                meaningEl.innerHTML = '&nbsp;';
+
+                document.getElementById('btn-study-skip').classList.remove('hidden');
+                document.getElementById('btn-study-next').classList.add('hidden');
+
+                buildStudySlots(word.english);
+
+                // Điện thoại: đưa thẻ học lên sát dưới thanh tiêu đề để thấy trọn từ, nghĩa và nút tiếp theo
+                if (window.innerWidth < 640) {
+                    const panelEl = document.getElementById('study-active-panel');
+                    const headerEl = document.querySelector('header');
+                    if (panelEl) {
+                        const offset = (headerEl ? headerEl.getBoundingClientRect().height : 0) + 8;
+                        window.scrollTo({ top: Math.max(0, panelEl.getBoundingClientRect().top + window.scrollY - offset), behavior: 'auto' });
+                    }
+                }
+
+                startAutoAudioThreeTimes(word.english);
+
+                const firstSlot = document.querySelector('#study-char-slots .study-slot-input');
+                if (firstSlot) setTimeout(() => firstSlot.focus(), 50);
+            }
+
+            function getStudySlots() {
+                return [...document.querySelectorAll('#study-char-slots .study-slot-input')];
+            }
+
+            function buildStudySlots(targetEnglish) {
+                const container = document.getElementById('study-char-slots');
+                container.innerHTML = '';
+                const chars = String(targetEnglish || '').trim().split('');
+
+                function evaluateSlot(slotEl) {
+                    if (studyWordDone) return;
+                    const val = (slotEl.value || '').trim();
+                    if (!val) {
+                        slotEl.classList.remove('char-correct', 'char-wrong');
+                        return;
+                    }
+                    if (val.toLowerCase() === slotEl.dataset.expected.toLowerCase()) {
+                        slotEl.classList.remove('char-wrong');
+                        slotEl.classList.add('char-correct');
+                        checkStudyCompleted();
+                    } else {
+                        slotEl.classList.remove('char-correct');
+                        slotEl.classList.add('char-wrong');
+                    }
+                }
+
+                function scheduleEvaluate(slotEl) {
+                    if (slotEl._checkTimer) clearTimeout(slotEl._checkTimer);
+                    slotEl._checkTimer = setTimeout(() => evaluateSlot(slotEl), 90);
+                }
+
+                function distributeFrom(startIndex, rawText) {
+                    if (studyWordDone) return;
+                    const clean = String(rawText || '').replace(/\s+/g, '').split('');
+                    if (clean.length === 0) return;
+                    const all = getStudySlots();
+                    let cursor = startIndex;
+                    clean.forEach(ch => {
+                        if (cursor >= all.length) return;
+                        all[cursor].value = ch;
+                        scheduleEvaluate(all[cursor]);
+                        cursor++;
+                    });
+                    const nextIdx = Math.min(cursor, all.length - 1);
+                    if (all[nextIdx] && !studyWordDone) all[nextIdx].focus();
+                }
+
+                chars.forEach(ch => {
+                    if (ch === ' ') {
+                        const spacer = document.createElement('div');
+                        spacer.className = 'w-4 h-10 flex items-center justify-center text-slate-300 font-bold';
+                        spacer.textContent = ' ';
+                        container.appendChild(spacer);
+                        return;
+                    }
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.autocomplete = 'off';
+                    input.spellcheck = false;
+                    input.setAttribute('autocapitalize', 'off');
+                    input.setAttribute('autocorrect', 'off');
+                    input.placeholder = ch; // chữ mờ hiện sẵn để gõ lại cho khớp
+                    input.dataset.expected = ch;
+                    input.className = 'char-slot study-slot-input rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-800 dark:text-white focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-900';
+
+                    input.addEventListener('focus', () => input.select());
+
+                    input.addEventListener('input', e => {
+                        if (studyWordDone) return;
+                        const slots = getStudySlots();
+                        const curPos = slots.indexOf(e.target);
+                        const val = e.target.value;
+
+                        if (!val) {
+                            if (e.target._checkTimer) clearTimeout(e.target._checkTimer);
+                            e.target.classList.remove('char-correct', 'char-wrong');
+                            return;
+                        }
+                        if (val.length > 1) {
+                            if (e.inputType && e.inputType.indexOf('Paste') >= 0) {
+                                distributeFrom(curPos, val);
+                                return;
+                            }
+                            // Gõ đè lên ô đã có chữ: lấy ký tự vừa gõ
+                            e.target.value = (e.data && e.data.length === 1) ? e.data : val.slice(-1);
+                        }
+                        scheduleEvaluate(e.target);
+                        if (curPos >= 0 && curPos < slots.length - 1) slots[curPos + 1].focus();
+                    });
+
+                    input.addEventListener('paste', e => {
+                        e.preventDefault();
+                        if (studyWordDone) return;
+                        const pasted = (e.clipboardData || window.clipboardData).getData('text');
+                        distributeFrom(getStudySlots().indexOf(e.target), pasted);
+                    });
+
+                    input.addEventListener('keydown', e => {
+                        const slots = getStudySlots();
+                        const curPos = slots.indexOf(e.target);
+                        if (e.key === 'Backspace' && !e.target.value && curPos > 0) {
+                            const prev = slots[curPos - 1];
+                            prev.value = '';
+                            prev.classList.remove('char-correct', 'char-wrong');
+                            prev.focus();
+                        } else if (e.key === 'ArrowLeft' && curPos > 0) {
+                            e.preventDefault();
+                            slots[curPos - 1].focus();
+                        } else if (e.key === 'ArrowRight' && curPos < slots.length - 1) {
+                            e.preventDefault();
+                            slots[curPos + 1].focus();
+                        }
+                    });
+
+                    container.appendChild(input);
+                });
+            }
+
+            function checkStudyCompleted() {
+                if (studyWordDone) return;
+                const slots = getStudySlots();
+                if (slots.length === 0) return;
+                const allMatch = slots.every(inp => inp.value.toLowerCase() === inp.dataset.expected.toLowerCase());
+                if (!allMatch) return;
+
+                studyWordDone = true;
+                stopAutoAudioSequence();
+                if (typeof playTingTingSound === 'function') playTingTingSound();
+                // Gõ nhanh thì các ô trước có thể chưa kịp đổi màu: tô xanh toàn bộ ô khi đã đúng cả từ
+                slots.forEach(inp => {
+                    if (inp._checkTimer) clearTimeout(inp._checkTimer);
+                    inp.classList.remove('char-wrong');
+                    inp.classList.add('char-correct');
+                    inp.disabled = true;
+                });
+
+                // Gõ đúng rồi mới hiện nghĩa tiếng Việt
+                const word = studyWords[studyIdx];
+                document.getElementById('study-hint').classList.add('hidden');
+                const posEl = document.getElementById('study-word-pos');
+                const meaningEl = document.getElementById('study-vietnamese-meaning');
+                meaningEl.textContent = word.vietnamese || '—';
+                meaningEl.classList.remove('invisible');
+                if (normalizePosKey(word.pos) !== 'word') {
+                    posEl.textContent = formatPosLabel(word.pos);
+                    posEl.classList.remove('invisible');
+                }
+
+                document.getElementById('btn-study-skip').classList.add('hidden');
+                const nextBtn = document.getElementById('btn-study-next');
+                nextBtn.classList.remove('hidden');
+                setTimeout(() => nextBtn.focus({ preventScroll: true }), 40);
+            }
+
+            function goNextStudyWord() {
+                stopAutoAudioSequence();
+                studyIdx++;
+                if (studyIdx >= studyWords.length) showStudyDone();
+                else loadStudyWord();
+            }
+
+            window.advanceStudy = function () {
+                if (!studyActive || !studyWordDone) return;
+                goNextStudyWord();
+            };
+
+            window.skipStudyWord = function () {
+                if (!studyActive) return;
+                goNextStudyWord();
+            };
+
+            window.finishStudySession = function () {
+                stopAutoAudioSequence();
+                studyActive = false;
+                studyWords = [];
+                studyIdx = 0;
+                studyWordDone = false;
+                showStudyPanel('setup');
+                renderStudyFolderList();
+                updateStudySummary();
+                showToast('Đã kết thúc buổi học.', 'info');
+            };
+
+            function showStudyDone() {
+                stopAutoAudioSequence();
+                const total = studyWords.length;
+                const folderCount = studySelectedFolderIds.length;
+                studyActive = false;
+                studyWordDone = false;
+                const textEl = document.getElementById('study-done-text');
+                if (textEl) textEl.textContent = `Bạn đã đi qua ${total} từ trong ${folderCount} thư mục.`;
+                showStudyPanel('done');
+            }
+
+            window.backToStudySetup = function () {
+                stopAutoAudioSequence();
+                studyActive = false;
+                studyWords = [];
+                studyIdx = 0;
+                showStudyPanel('setup');
+                renderStudyFolderList();
+                updateStudySummary();
+            };
+
             window.switchMainTab = function (tabName) {
                 if (tabName !== 'review') {
                     stopQuestionTimer();
                     stopAutoAudioSequence();
                 }
-                ['review', 'add', 'account', 'leaderboard'].forEach(t => {
+                ['review', 'study', 'add', 'account', 'leaderboard'].forEach(t => {
                     const secEl = document.getElementById(`section-${t}`);
                     if (secEl) secEl.classList.add('hidden');
                     const btn = document.getElementById(`nav-${t}`);
@@ -4438,6 +4974,20 @@ window.closeConfirmModal = function () {
                 if (activeBtn) {
                     activeBtn.className = 'main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow-xs transition';
                 }
+                // Cụm nút phát âm dùng chung: chuyển sang đúng tab đang mở
+                if (tabName === 'study') {
+                    audioContext = 'study';
+                    mountAudioCluster('study-audio-slot');
+                    renderStudyFolderList();
+                    updateStudySummary();
+                    if (studyActive && !studyWordDone && studyWords[studyIdx]) {
+                        startAutoAudioThreeTimes(studyWords[studyIdx].english);
+                    }
+                } else {
+                    audioContext = 'review';
+                    mountAudioCluster(null);
+                }
+
                 if (tabName === 'account') {
                     renderAccountStats();
                 } else if (tabName === 'leaderboard') {
@@ -4500,6 +5050,17 @@ window.closeConfirmModal = function () {
             window.addEventListener('resize', () => {
                 if (!document.getElementById('account-sub-stats').classList.contains('hidden')) {
                     renderProgressChart();
+                }
+            });
+
+            // Học bài: bấm Space hoặc Enter để sang từ tiếp theo sau khi đã gõ đúng
+            window.addEventListener('keydown', e => {
+                const panel = document.getElementById('study-active-panel');
+                if (!panel || panel.classList.contains('hidden')) return;
+                if (!studyActive || !studyWordDone) return;
+                if (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') {
+                    e.preventDefault();
+                    advanceStudy();
                 }
             });
 
