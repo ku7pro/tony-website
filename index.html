@@ -82,6 +82,9 @@
             outline: none;
             transform: translateY(-2px);
         }
+        /* Ô điền từ: ẩn dấu nháy và màu bôi đen, chỉ dùng viền xanh bên dưới để biết đang ở ô nào */
+        .char-slot { caret-color: transparent; }
+        .char-slot::selection { background: transparent; color: inherit; }
         /* Tab Học bài: chữ gợi ý mờ trong ô điền từ */
         .study-slot-input::placeholder { color: #94a3b8; opacity: 0.55; }
         .dark .study-slot-input::placeholder { color: #94a3b8; opacity: 0.4; }
@@ -712,10 +715,14 @@
                         <!-- Ô điền từ: chữ mờ hiện sẵn, gõ lại cho khớp -->
                         <div id="study-char-slots" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 pt-1"></div>
 
+                        <!-- Loại từ: hiện ngay dưới ô điền để biết từ thuộc loại nào -->
+                        <div class="flex justify-center min-h-[1.75rem]">
+                            <span id="study-word-pos" class="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold italic">&nbsp;</span>
+                        </div>
+
                         <!-- Nghĩa tiếng Việt: ẩn cho đến khi gõ đúng (khung giữ chỗ cố định nên không bị tụt giao diện) -->
-                        <div id="study-meaning-area" class="relative min-h-[6.5rem] sm:min-h-[7.5rem] flex flex-col items-center justify-center gap-1.5">
+                        <div id="study-meaning-area" class="relative min-h-[4.5rem] sm:min-h-[5.5rem] flex flex-col items-center justify-center gap-1.5">
                             <p id="study-hint" class="absolute inset-0 flex items-center justify-center px-4 text-xs sm:text-sm font-semibold text-slate-400 dark:text-slate-500">Gõ lại từ mờ phía trên cho khớp để xem nghĩa</p>
-                            <span id="study-word-pos" class="invisible px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold italic">&nbsp;</span>
                             <h2 id="study-vietnamese-meaning" class="invisible text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">&nbsp;</h2>
                         </div>
 
@@ -4724,9 +4731,8 @@ window.closeConfirmModal = function () {
                 document.getElementById('study-hint').classList.remove('hidden');
                 const posEl = document.getElementById('study-word-pos');
                 const meaningEl = document.getElementById('study-vietnamese-meaning');
-                posEl.classList.add('invisible');
+                posEl.textContent = formatPosLabel(word.pos);
                 meaningEl.classList.add('invisible');
-                posEl.innerHTML = '&nbsp;';
                 meaningEl.innerHTML = '&nbsp;';
 
                 document.getElementById('btn-study-skip').classList.remove('hidden');
@@ -4890,14 +4896,9 @@ window.closeConfirmModal = function () {
                 // Gõ đúng rồi mới hiện nghĩa tiếng Việt
                 const word = studyWords[studyIdx];
                 document.getElementById('study-hint').classList.add('hidden');
-                const posEl = document.getElementById('study-word-pos');
                 const meaningEl = document.getElementById('study-vietnamese-meaning');
                 meaningEl.textContent = word.vietnamese || '—';
                 meaningEl.classList.remove('invisible');
-                if (normalizePosKey(word.pos) !== 'word') {
-                    posEl.textContent = formatPosLabel(word.pos);
-                    posEl.classList.remove('invisible');
-                }
 
                 document.getElementById('btn-study-skip').classList.add('hidden');
                 const nextBtn = document.getElementById('btn-study-next');
@@ -4974,6 +4975,21 @@ window.closeConfirmModal = function () {
                 if (activeBtn) {
                     activeBtn.className = 'main-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow-xs transition';
                 }
+                // Điện thoại: thanh tab cuộn ngang, tự đưa tab đang chọn vào giữa màn hình (chỉ cuộn thanh tab, không cuộn trang)
+                const activeNavBtn = document.getElementById('nav-' + tabName);
+                if (activeNavBtn) {
+                    let scroller = activeNavBtn.parentElement;
+                    while (scroller && scroller !== document.body && scroller.scrollWidth <= scroller.clientWidth) {
+                        scroller = scroller.parentElement;
+                    }
+                    if (scroller && scroller !== document.body) {
+                        const btnRect = activeNavBtn.getBoundingClientRect();
+                        const boxRect = scroller.getBoundingClientRect();
+                        const delta = (btnRect.left + btnRect.width / 2) - (boxRect.left + boxRect.width / 2);
+                        if (Math.abs(delta) > 1) scroller.scrollBy({ left: delta, behavior: 'smooth' });
+                    }
+                }
+
                 // Cụm nút phát âm dùng chung: chuyển sang đúng tab đang mở
                 if (tabName === 'study') {
                     audioContext = 'study';
