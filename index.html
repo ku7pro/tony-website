@@ -189,7 +189,11 @@
                 </div>
             </div>
 
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 flex items-start gap-1.5"><i class="fa-solid fa-circle-info mt-0.5"></i><span>Số lần sai, chuỗi đúng và lịch ôn của từ này được giữ nguyên khi sửa.</span></p>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="edit-word-reset" class="mt-0.5 w-4 h-4 rounded accent-rose-600 shrink-0 cursor-pointer">
+                <span class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"><b class="text-slate-800 dark:text-white">Đây là từ khác hẳn:</b> đặt lại tiến độ học (xóa số lần sai, chuỗi đúng, lịch ôn). Từ sẽ được tính là chưa học.</span>
+            </label>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500 flex items-start gap-1.5"><i class="fa-solid fa-circle-info mt-0.5"></i><span>Nếu không tích ô trên (ví dụ chỉ sửa lỗi chính tả), số lần sai, chuỗi đúng và lịch ôn của từ được giữ nguyên.</span></p>
             <p id="edit-word-error" class="hidden text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 rounded-xl px-3 py-2"></p>
 
             <div class="flex justify-end gap-2 pt-1">
@@ -4539,7 +4543,7 @@ window.renderVocabularyList = function () {
             let editingWordId = null;
             let editWordSaving = false;
 
-            async function updateWordInCloud(wordObj, f) {
+            async function updateWordInCloud(wordObj, f, resetProgress) {
                 const owner = normalizeUsername(currentUsername);
                 if (!window.supabase || !owner) {
                     return { ok: false, message: 'Chưa kết nối được database. Hãy kiểm tra mạng rồi thử lại.' };
@@ -4552,6 +4556,13 @@ window.renderVocabularyList = function () {
                         example: f.note,
                         ipa: f.ipa
                     };
+                    // Chỉ khi người dùng chủ động chọn "từ khác hẳn" mới đặt lại các cột học tập
+                    if (resetProgress) {
+                        Object.assign(payload, {
+                            streak: 0, wrong_count: 0, correct_count: 0, incomplete_count: 0,
+                            interval_days: 0, ease_factor: 2.5, next_review: 0, last_seen: 0
+                        });
+                    }
                     let query = window.supabase.from('vocabulary').update(payload);
                     if (wordObj.dbId) {
                         query = query.eq('id', wordObj.dbId).eq('owner_username', owner);
@@ -4581,6 +4592,13 @@ window.renderVocabularyList = function () {
                 el.classList.toggle('hidden', !message);
             }
 
+            // Phiên âm mặc định của app (giống lúc thêm từ): lấy từ từ điển có sẵn, nếu không có thì dùng /từ/
+            function defaultIpaFor(english) {
+                const key = String(english || '').trim().toLowerCase();
+                const preset = BUILTIN_LEXICON[key];
+                return preset && preset.ipa ? preset.ipa : `/${key}/`;
+            }
+
             function getWordNoteText(w) {
                 if (w.note && !isPlaceholderNote(w.note)) return w.note;
                 if (w.example && !isPlaceholderNote(w.example)) return w.example;
@@ -4600,6 +4618,7 @@ window.renderVocabularyList = function () {
                 document.getElementById('edit-word-note').value = getWordNoteText(w);
                 document.getElementById('edit-word-folder').textContent = `Thư mục: ${w.folderName || 'Chung'}`;
                 document.getElementById('edit-word-save-btn').disabled = false;
+                document.getElementById('edit-word-reset').checked = false;
                 showEditWordError('');
 
                 document.getElementById('edit-word-modal').classList.remove('hidden');
@@ -4629,6 +4648,12 @@ window.renderVocabularyList = function () {
                     note: document.getElementById('edit-word-note').value.trim()
                 };
 
+                // Đổi sang từ khác mà phiên âm vẫn là mặc định của từ cũ (hoặc để trống) thì cập nhật theo từ mới
+                const englishChanged = fields.english.toLowerCase() !== String(w.english || '').toLowerCase();
+                if (fields.english && (!fields.ipa || (englishChanged && fields.ipa.toLowerCase() === defaultIpaFor(w.english).toLowerCase()))) {
+                    fields.ipa = defaultIpaFor(fields.english);
+                }
+
                 if (!fields.english) { showEditWordError('Hãy nhập từ tiếng Anh.'); return; }
                 if (!fields.vietnamese) { showEditWordError('Hãy nhập nghĩa tiếng Việt.'); return; }
 
@@ -4640,7 +4665,9 @@ window.renderVocabularyList = function () {
                     return;
                 }
 
-                const unchanged = fields.english === (w.english || '')
+                const resetProgress = document.getElementById('edit-word-reset').checked;
+                const unchanged = !resetProgress
+                    && fields.english === (w.english || '')
                     && fields.vietnamese === (w.vietnamese || '')
                     && fields.pos === normalizePosKey(w.pos)
                     && fields.ipa === (w.ipa || '')
@@ -4656,7 +4683,7 @@ window.renderVocabularyList = function () {
                 saveBtn.disabled = true;
                 showEditWordError('');
 
-                const result = await updateWordInCloud(w, fields);
+                const result = await updateWordInCloud(w, fields, resetProgress);
                 editWordSaving = false;
                 saveBtn.disabled = false;
 
@@ -4666,19 +4693,29 @@ window.renderVocabularyList = function () {
                     return;
                 }
 
-                // Chỉ cập nhật phần văn bản; các số liệu học (streak, wrongCount, nextReview...) giữ nguyên
+                // Mặc định chỉ cập nhật phần văn bản; số liệu học (streak, wrongCount, nextReview...) giữ nguyên trừ khi chọn đặt lại
                 w.english = fields.english;
                 w.vietnamese = fields.vietnamese;
                 w.pos = fields.pos;
                 w.ipa = fields.ipa;
                 w.note = fields.note;
                 w.example = fields.note;
+                if (resetProgress) {
+                    w.streak = 0;
+                    w.wrongCount = 0;
+                    w.correctCount = 0;
+                    w.incompleteCount = 0;
+                    w.intervalDays = 0;
+                    w.easeFactor = 2.5;
+                    w.nextReview = 0;
+                    w.lastSeen = 0;
+                }
                 if (!w.dbId && result.id) w.dbId = result.id;
 
                 persistAllData();
                 closeEditWord();
                 refreshAllViews();
-                showToast('Đã lưu thay đổi.', 'success');
+                showToast(resetProgress ? 'Đã lưu và đặt lại tiến độ học của từ.' : 'Đã lưu thay đổi.', 'success');
             };
 
             document.addEventListener('keydown', function (e) {
