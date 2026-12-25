@@ -487,13 +487,14 @@
                             <div id="review-folder-list" class="max-h-52 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-700/70 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
                                 <!-- Render danh sách checkbox thư mục -->
                             </div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5"><i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i><span>Muốn chỉ ôn từ cũ? Hãy <b>bỏ chọn hết thư mục</b>, rồi chọn số từ cũ ở mục 3. App sẽ random từ cũ ở mọi thư mục đã học và ưu tiên từ hay sai.</span></p>
                         </div>
                     </div>
 
                     <!-- 2 & 3. Tổng số từ (tăng/giảm 5) & Số từ vựng cũ trộn vào (tăng/giảm 5) -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <!-- Tổng số từ -->
-                        <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+                        <div id="review-total-panel" class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 transition">
                             <div class="flex items-center justify-between">
                                 <label class="text-sm font-bold text-slate-800 dark:text-slate-200">2. Tổng số từ ôn tập</label>
                                 <button type="button" onclick="selectAllReviewCount()" id="btn-review-all" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 font-bold text-xs transition">
@@ -2418,7 +2419,9 @@
                 const selectedSet = new Set(reviewConfig.selectedFolderIds);
                 const selectedWordsCount = allVocab.filter(w => selectedSet.has(w.batchId)).length;
                 if (foldersBadgeEl) {
-                    foldersBadgeEl.textContent = `${reviewConfig.selectedFolderIds.length} đã chọn (${selectedWordsCount} từ)`;
+                    foldersBadgeEl.textContent = reviewConfig.selectedFolderIds.length === 0
+                        ? '0 thư mục • chỉ ôn từ cũ'
+                        : `${reviewConfig.selectedFolderIds.length} đã chọn (${selectedWordsCount} từ)`;
                 }
 
                 if (reviewConfig.scope === 'all') {
@@ -2473,6 +2476,13 @@
                 }).join('');
             };
 
+            // Vừa bỏ chọn hết thư mục (chuyển sang chỉ ôn từ cũ) mà chưa có số từ cũ thì đặt sẵn 5 từ cho đỡ phải bấm
+            function presetOldWordsIfOldOnly() {
+                if (!isOldOnlyMode() || (reviewConfig.oldWordsCount || 0) > 0) return;
+                const avail = getAvailableOldWordsCount();
+                if (avail > 0) reviewConfig.oldWordsCount = Math.min(5, avail);
+            }
+
             window.toggleFolderSelection = function (folderId) {
                 const idx = reviewConfig.selectedFolderIds.indexOf(folderId);
                 if (idx >= 0) {
@@ -2480,6 +2490,7 @@
                 } else {
                     reviewConfig.selectedFolderIds.push(folderId);
                 }
+                presetOldWordsIfOldOnly();
                 syncReviewScopeUI();
                 updateReviewPoolAndCounts();
             };
@@ -2497,6 +2508,7 @@
                     filteredIds.forEach(id => currentSet.delete(id));
                 }
                 reviewConfig.selectedFolderIds = [...currentSet];
+                presetOldWordsIfOldOnly();
                 syncReviewScopeUI();
                 renderReviewFolderList();
                 updateReviewPoolAndCounts();
@@ -2524,7 +2536,45 @@
     return Math.min(allVocab.length, folderWords + oldMix);
 }
 
-		function updateReviewPoolAndCounts() {
+		// Không chọn thư mục nào (chế độ theo thư mục) = chỉ ôn từ cũ
+		function isOldOnlyMode() {
+    return reviewConfig.scope === 'folders' && reviewConfig.selectedFolderIds.length === 0;
+}
+
+// Kế hoạch số từ của phiên ôn: màn thiết lập hiển thị và lúc bắt đầu cùng dùng một công thức nên luôn khớp nhau
+function computeSessionPlan() {
+    const availableOld = getAvailableOldWordsCount();
+    const maxSelectable = getMaxSelectableReviewCount();
+    const oldWanted = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
+
+    if (isOldOnlyMode()) {
+        return { primary: 0, old: oldWanted, total: oldWanted, oldOnly: true, availableOld };
+    }
+
+    const total = maxSelectable === 0
+        ? 0
+        : (reviewConfig.totalCount === 999 ? maxSelectable : Math.min(reviewConfig.totalCount, maxSelectable));
+
+    if (reviewConfig.scope === 'all') {
+        return { primary: total, old: 0, total, oldOnly: false, availableOld };
+    }
+    const old = Math.min(oldWanted, total);
+    return { primary: Math.max(0, total - old), old, total, oldOnly: false, availableOld };
+}
+
+// Chọn từ cũ: ưu tiên rõ rệt các từ hay sai (còn sai > 0), phần còn lại random theo độ cần ôn (đến hạn / sắp quên)
+function pickOldWords(pool, count) {
+    if (count <= 0 || pool.length === 0) return [];
+    const n = Math.min(count, pool.length);
+    const weak = pool.filter(w => (Number(w.wrongCount) || 0) > 0 || (Number(w.incompleteCount) || 0) > 0);
+    const weakQuota = Math.min(weak.length, Math.ceil(n * 0.7));
+    const pickedWeak = srsWeightedSample(weak, weakQuota);
+    const pickedIds = new Set(pickedWeak.map(w => w.id));
+    const rest = pool.filter(w => !pickedIds.has(w.id));
+    return [...pickedWeak, ...srsWeightedSample(rest, n - pickedWeak.length)];
+}
+
+function updateReviewPoolAndCounts() {
     const folderWords = getSelectedFolderWordsCount();
     const availableOld = getAvailableOldWordsCount();
     const maxSelectable = getMaxSelectableReviewCount();
@@ -2539,19 +2589,24 @@
         reviewConfig.totalCount = maxSelectable;
     }
 
-    const totalShown = maxSelectable === 0
-        ? 0
-        : (reviewConfig.totalCount === 999 ? maxSelectable : Math.min(reviewConfig.totalCount, maxSelectable));
+    const plan = computeSessionPlan();
+    const totalShown = plan.total;
+    const oldShown = plan.old;
+    const primaryShown = plan.primary;
 
-    const oldShown = reviewConfig.scope === 'all' ? 0 : Math.min(reviewConfig.oldWordsCount || 0, availableOld);
-    const primaryShown = Math.max(0, totalShown - oldShown);
+    // Chỉ ôn từ cũ: số từ lấy theo mục 3, nên làm mờ phần "Tổng số từ"
+    const totalPanel = document.getElementById('review-total-panel');
+    if (totalPanel) {
+        totalPanel.classList.toggle('opacity-50', plan.oldOnly);
+        totalPanel.classList.toggle('pointer-events-none', plan.oldOnly);
+    }
 
     const box = document.getElementById('review-count-display-box');
     const textEl = document.getElementById('review-count-display-text');
     const btnAll = document.getElementById('btn-review-all');
 
     if (box && textEl && btnAll) {
-        if (reviewConfig.totalCount === 999 && maxSelectable > 0) {
+        if (reviewConfig.totalCount === 999 && maxSelectable > 0 && !plan.oldOnly) {
             textEl.textContent = reviewConfig.scope === 'folders'
                 ? `Tất cả (${totalShown} từ)`
                 : `Tất cả (${totalShown} từ)`;
@@ -2570,9 +2625,17 @@
     if (oldBadge) oldBadge.textContent = `${oldShown} từ cũ`;
     if (oldText) oldText.textContent = `${oldShown} từ cũ`;
     if (oldHint) {
-        oldHint.textContent = reviewConfig.scope === 'all'
-            ? `Đang ôn toàn bộ kho • Tổng phiên: ${totalShown} từ`
-            : `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalShown} từ (còn ${availableOld} từ cũ đã học khả dụng)`;
+        if (reviewConfig.scope === 'all') {
+            oldHint.textContent = `Đang ôn toàn bộ kho • Tổng phiên: ${totalShown} từ`;
+        } else if (plan.oldOnly) {
+            oldHint.textContent = availableOld === 0
+                ? 'Chưa có từ nào đã học nên chưa có từ cũ để ôn. Hãy tích chọn một thư mục để học trước.'
+                : (oldShown === 0
+                    ? `Chưa chọn thư mục: bấm + để chọn số từ cũ cần ôn (có ${availableOld} từ cũ đã học).`
+                    : `Chỉ ôn từ cũ: ${oldShown} từ, ưu tiên từ hay sai ở mọi thư mục (có ${availableOld} từ cũ đã học khả dụng).`);
+        } else {
+            oldHint.textContent = `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalShown} từ (còn ${availableOld} từ cũ đã học khả dụng)`;
+        }
     }
 }
             window.adjustTotalReviewCount = function (delta) {
@@ -2698,33 +2761,36 @@ window.startReviewSession = function () {
             return;
         }
     } else {
-        if (reviewConfig.selectedFolderIds.length === 0) {
-            showToast('Vui lòng tích chọn ít nhất 1 thư mục để ôn tập!', 'warning');
-            return;
-        }
         const selectedSet = new Set(reviewConfig.selectedFolderIds);
         primaryPool = allVocab.filter(w => selectedSet.has(w.batchId)).map(w => ({ ...w, isOldMix: false }));
         // Từ cũ: chỉ nhặt từ ĐÃ HỌC ở các thư mục khác (từ chưa học, kể cả trong thư mục học dở, bị loại)
         oldPool = allVocab.filter(w => !selectedSet.has(w.batchId) && isWordStudied(w)).map(w => ({ ...w, isOldMix: true }));
 
-        if (primaryPool.length === 0) {
+        if (reviewConfig.selectedFolderIds.length === 0) {
+            // Không chọn thư mục nào: chỉ ôn từ cũ (đã học) ở tất cả các thư mục
+            if (oldPool.length === 0) {
+                showToast('Bạn chưa học từ nào nên chưa có từ cũ để ôn. Hãy tích chọn một thư mục để học trước.', 'warning');
+                return;
+            }
+            if ((reviewConfig.oldWordsCount || 0) <= 0) {
+                showToast('Chưa chọn số từ cũ. Hãy bấm + ở mục "Trộn thêm từ cũ" để chọn số từ cần ôn.', 'warning');
+                return;
+            }
+        } else if (primaryPool.length === 0) {
             showToast('Các thư mục bạn chọn chưa có từ vựng nào!', 'warning');
             return;
         }
     }
 
-    // Số từ lấy từ thư mục đã chọn (hoặc toàn kho nếu chọn "Ôn tập tất cả")
-    const primaryCount = reviewConfig.totalCount === 999
-        ? primaryPool.length
-        : Math.min(reviewConfig.totalCount, primaryPool.length);
+    // Số từ mỗi nhóm lấy đúng theo kế hoạch hiển thị ở màn thiết lập (Tổng = từ thư mục + từ cũ)
+    const plan = computeSessionPlan();
+    const chosenNew = srsWeightedSample(primaryPool, plan.primary);
+    const chosenOld = pickOldWords(oldPool, plan.old);
 
-    // Số từ cũ trộn thêm cộng dồn riêng (ưu tiên từ hay sai / sắp quên / đến hạn)
-    const desiredOld = reviewConfig.scope === 'all'
-        ? 0
-        : Math.min(reviewConfig.oldWordsCount || 0, oldPool.length);
-
-    const chosenNew = srsWeightedSample(primaryPool, primaryCount);
-    const chosenOld = srsWeightedSample(oldPool, desiredOld);
+    if (chosenNew.length + chosenOld.length === 0) {
+        showToast('Không có từ nào để ôn với lựa chọn hiện tại.', 'warning');
+        return;
+    }
 
     const seenIds = new Set();
     const sessionList = shuffleArray([...chosenNew, ...chosenOld]).filter(w => {
