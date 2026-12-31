@@ -82,6 +82,27 @@
             outline: none;
             transform: translateY(-2px);
         }
+        /* Thanh kéo chọn số từ */
+        .range-slider {
+            -webkit-appearance: none; appearance: none;
+            width: 100%; height: 10px; border-radius: 9999px; outline: none; cursor: pointer;
+            background: linear-gradient(to right, var(--range-color, #4f46e5) 0%, var(--range-color, #4f46e5) var(--pct, 0%), #e2e8f0 var(--pct, 0%), #e2e8f0 100%);
+        }
+        .dark .range-slider {
+            background: linear-gradient(to right, var(--range-color, #4f46e5) 0%, var(--range-color, #4f46e5) var(--pct, 0%), #334155 var(--pct, 0%), #334155 100%);
+        }
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 26px; height: 26px; border-radius: 9999px; background: #fff;
+            border: 4px solid var(--range-color, #4f46e5); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3); cursor: grab;
+        }
+        .range-slider::-moz-range-thumb {
+            width: 18px; height: 18px; border-radius: 9999px; background: #fff;
+            border: 4px solid var(--range-color, #4f46e5); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3); cursor: grab;
+        }
+        .range-slider::-moz-range-track { background: transparent; }
+        .range-slider:disabled { opacity: 0.4; cursor: not-allowed; }
+        .range-slider:disabled::-webkit-slider-thumb { cursor: not-allowed; }
         /* Ô điền từ: ẩn dấu nháy và màu bôi đen, chỉ dùng viền xanh bên dưới để biết đang ở ô nào */
         .char-slot { caret-color: transparent; }
         .char-slot::selection { background: transparent; color: inherit; }
@@ -438,108 +459,87 @@
                         </div>
                     </div>
 
-                    <!-- 1. Chọn phạm vi thư mục ôn tập: Chỉ 2 ô (Ôn tập tất cả / Ôn tập theo thư mục) -->
+                    <!-- 1. Chọn thư mục ôn tập -->
                     <div class="space-y-3">
                         <div class="flex items-center justify-between flex-wrap gap-2">
-                            <label class="text-sm font-bold text-slate-800 dark:text-slate-200">1. Phạm vi ôn tập:</label>
-                            <span id="review-folder-summary" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400"></span>
+                            <label class="text-sm font-bold text-slate-800 dark:text-slate-200">1. Chọn thư mục ôn tập</label>
+                            <span id="review-folder-summary" class="px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold"></span>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button type="button" id="scope-btn-all" onclick="setReviewScope('all')" class="p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-left transition">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-extrabold text-sm text-indigo-700 dark:text-indigo-300 flex items-center gap-2">
-                                        <i class="fa-solid fa-layer-group"></i> Ôn tập tất cả
-                                    </span>
-                                    <span id="scope-all-count" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-200">0 từ</span>
-                                </div>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Chỉ lấy từ đã học trong toàn bộ kho (từ chưa học không tính)</p>
-                            </button>
-
-                            <button type="button" id="scope-btn-folders" onclick="setReviewScope('folders')" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-left hover:border-indigo-400 transition">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-extrabold text-sm text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                                        <i class="fa-solid fa-folder-tree text-amber-500"></i> Ôn tập theo thư mục
-                                    </span>
-                                    <span id="scope-folders-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">0 đã chọn</span>
-                                </div>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tìm kiếm và tích chọn 1 hoặc nhiều thư mục</p>
-                            </button>
-                        </div>
-
-                        <!-- Danh sách chọn nhiều thư mục kèm ô tìm kiếm (hiện khi chọn "Ôn tập theo thư mục") -->
-                        <div id="folder-multi-select-box" class="hidden bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 space-y-3">
+                        <div id="folder-multi-select-box" class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 space-y-3">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div class="relative flex-1">
                                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
-                                    <input type="text" id="review-folder-search" oninput="renderReviewFolderList()" placeholder="Tìm nhanh tên thư mục..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500">
+                                    <input type="text" id="review-folder-search" oninput="renderReviewFolderList()" placeholder="Tìm nhanh tên thư mục..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-indigo-400">
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
-                                    <button type="button" onclick="selectAllFilteredFolders(true)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 text-xs font-bold transition">
-                                        Chọn tất cả
-                                    </button>
-                                    <button type="button" onclick="selectAllFilteredFolders(false)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition">
-                                        Bỏ chọn
-                                    </button>
+                                    <button type="button" onclick="selectAllFilteredFolders(true)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition">Chọn tất cả</button>
+                                    <button type="button" onclick="selectAllFilteredFolders(false)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold transition">Bỏ chọn</button>
                                 </div>
                             </div>
 
-                            <div id="review-folder-list" class="max-h-52 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-700/70 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                            <div id="review-folder-list" class="max-h-56 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-700/70 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
                                 <!-- Render danh sách checkbox thư mục -->
                             </div>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5"><i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i><span>Muốn chỉ ôn từ cũ? Hãy <b>bỏ chọn hết thư mục</b>, rồi chọn số từ cũ ở mục 3. App sẽ random từ cũ ở mọi thư mục đã học và ưu tiên từ hay sai.</span></p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5"><i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i><span>Muốn chỉ ôn từ cũ? Hãy <b>bỏ chọn hết thư mục</b> rồi kéo thanh "Từ cũ" ở mục 2. App sẽ random từ cũ ở mọi thư mục đã học và ưu tiên từ hay sai.</span></p>
                         </div>
                     </div>
 
-                    <!-- 2 & 3. Tổng số từ (tăng/giảm 5) & Số từ vựng cũ trộn vào (tăng/giảm 5) -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Tổng số từ -->
-                        <div id="review-total-panel" class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 transition">
-                            <div class="flex items-center justify-between">
-                                <label class="text-sm font-bold text-slate-800 dark:text-slate-200">2. Tổng số từ ôn tập</label>
-                                <button type="button" onclick="selectAllReviewCount()" id="btn-review-all" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 font-bold text-xs transition">
-                                    Tất cả
-                                </button>
-                            </div>
-                            <div class="flex items-center gap-2.5">
-                                <button type="button" onclick="adjustTotalReviewCount(-5)" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 active:scale-95 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 font-extrabold text-xs shadow-2xs transition flex items-center gap-1">
-                                    <i class="fa-solid fa-minus text-[11px]"></i><span>5</span>
-                                </button>
-                                <div id="review-count-display-box" class="flex-1 text-center py-2 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border-2 border-indigo-600 dark:border-indigo-500 text-indigo-700 dark:text-indigo-300 font-extrabold text-sm">
-                                    <span id="review-count-display-text">10 từ</span>
+                    <!-- 2. Số từ cần ôn: thanh kéo -->
+                    <div class="space-y-3">
+                        <label class="block text-sm font-bold text-slate-800 dark:text-slate-200">2. Số từ cần ôn</label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Từ trong thư mục -->
+                            <div id="review-primary-card" class="bg-indigo-50/60 dark:bg-indigo-950/25 p-4 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/50 space-y-3 transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2"><i class="fa-solid fa-folder-open text-indigo-500"></i> Từ trong thư mục</span>
+                                    <span class="flex items-center gap-1.5">
+                                        <input type="number" id="review-primary-input" min="0" step="1" inputmode="numeric" onchange="setReviewCount('primary', this.value)" aria-label="Số từ trong thư mục" class="w-[4.5rem] text-center px-2 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 text-sm font-extrabold focus:outline-none focus:border-indigo-500 disabled:opacity-50">
+                                        <span id="review-primary-max" class="text-xs font-bold text-slate-400 whitespace-nowrap">/ 0</span>
+                                    </span>
                                 </div>
-                                <button type="button" onclick="adjustTotalReviewCount(5)" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 active:scale-95 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 font-extrabold text-xs shadow-2xs transition flex items-center gap-1">
-                                    <i class="fa-solid fa-plus text-[11px]"></i><span>5</span>
-                                </button>
+                                <input type="range" id="review-primary-slider" class="range-slider" style="--range-color:#4f46e5" min="0" max="0" step="1" value="0" oninput="onReviewSlider('primary', this.value)" aria-label="Kéo chọn số từ trong thư mục">
+                                <div id="review-primary-chips" class="flex flex-wrap gap-1.5"></div>
+                                <p id="review-primary-hint" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium"></p>
+                            </div>
+
+                            <!-- Từ cũ -->
+                            <div id="review-old-card" class="bg-amber-50/70 dark:bg-amber-950/25 p-4 rounded-2xl border border-amber-200/80 dark:border-amber-800/50 space-y-3 transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2"><i class="fa-solid fa-shuffle text-amber-600 dark:text-amber-400"></i> Từ cũ (đã học)</span>
+                                    <span class="flex items-center gap-1.5">
+                                        <input type="number" id="review-old-input" min="0" step="1" inputmode="numeric" onchange="setReviewCount('old', this.value)" aria-label="Số từ cũ" class="w-[4.5rem] text-center px-2 py-1.5 rounded-lg border border-amber-200 dark:border-amber-700 bg-white dark:bg-slate-800 text-amber-800 dark:text-amber-300 text-sm font-extrabold focus:outline-none focus:border-amber-500 disabled:opacity-50">
+                                        <span id="review-old-max" class="text-xs font-bold text-slate-400 whitespace-nowrap">/ 0</span>
+                                    </span>
+                                </div>
+                                <input type="range" id="review-old-slider" class="range-slider" style="--range-color:#f59e0b" min="0" max="0" step="1" value="0" oninput="onReviewSlider('old', this.value)" aria-label="Kéo chọn số từ cũ">
+                                <div id="review-old-chips" class="flex flex-wrap gap-1.5"></div>
+                                <p id="old-words-pool-hint" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium"></p>
                             </div>
                         </div>
 
-                        <!-- Số từ vựng cũ trộn vào -->
-                        <div class="bg-amber-50/70 dark:bg-amber-950/25 p-4 rounded-2xl border border-amber-200/80 dark:border-amber-800/50 space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <label class="text-sm font-bold text-slate-800 dark:text-slate-200">
-                                    <i class="fa-solid fa-shuffle text-amber-600 dark:text-amber-400 mr-1"></i>3. Trộn thêm từ cũ
-                                </label>
-                                <span id="old-words-badge" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white font-extrabold text-xs">5 từ cũ</span>
-                            </div>
-                            <div class="flex items-center gap-2.5">
-                                <button type="button" onclick="adjustOldWordsCount(-5)" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-slate-700 active:scale-95 text-slate-800 dark:text-white border border-amber-200 dark:border-amber-700 font-extrabold text-xs shadow-2xs transition flex items-center gap-1">
-                                    <i class="fa-solid fa-minus text-[11px]"></i><span>5</span>
-                                </button>
-                                <div class="flex-1 text-center py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-300 font-extrabold text-sm">
-                                    <span id="old-words-display-text">5 từ cũ</span>
+                        <!-- Tổng phiên ôn -->
+                        <div class="bg-white dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                            <div class="flex items-end justify-between gap-3 flex-wrap">
+                                <div>
+                                    <div class="text-[11px] font-bold uppercase text-slate-400">Tổng phiên ôn</div>
+                                    <div class="text-3xl font-extrabold text-slate-900 dark:text-white leading-tight"><span id="review-total-number">0</span> <span class="text-base font-bold text-slate-400">từ</span></div>
                                 </div>
-                                <button type="button" onclick="adjustOldWordsCount(5)" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-slate-700 active:scale-95 text-slate-800 dark:text-white border border-amber-200 dark:border-amber-700 font-extrabold text-xs shadow-2xs transition flex items-center gap-1">
-                                    <i class="fa-solid fa-plus text-[11px]"></i><span>5</span>
-                                </button>
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-slate-600 dark:text-slate-300">
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>Thư mục <b id="review-legend-primary" class="text-indigo-700 dark:text-indigo-300">0</b></span>
+                                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>Từ cũ <b id="review-legend-old" class="text-amber-700 dark:text-amber-300">0</b></span>
+                                </div>
                             </div>
-                            <p id="old-words-pool-hint" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium"></p>
+                            <div class="h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
+                                <div id="review-bar-primary" class="h-full bg-indigo-500 transition-all duration-300" style="width:0%"></div>
+                                <div id="review-bar-old" class="h-full bg-amber-500 transition-all duration-300" style="width:0%"></div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- 4. Chọn kiểu ôn tập: Điền từ / Chọn đáp án / Random (mặc định Random) -->
                     <div class="space-y-2.5">
-                        <label class="block text-sm font-bold text-slate-800 dark:text-slate-200">4. Chọn kiểu ôn tập:</label>
+                        <label class="block text-sm font-bold text-slate-800 dark:text-slate-200">3. Chọn kiểu ôn tập:</label>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <button type="button" id="mode-btn-fill" onclick="setQuizMode('fill')" class="quiz-mode-btn p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-left hover:border-indigo-400 transition">
                                 <div class="flex items-center gap-2 font-extrabold text-sm text-slate-800 dark:text-slate-200">
@@ -566,7 +566,7 @@
 
                     <!-- Nút bắt đầu -->
                     <button type="button" onclick="startReviewSession()" class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-play"></i> BẮT ĐẦU HỌC THÔI NÀO
+                        <i class="fa-solid fa-play"></i> BẮT ĐẦU HỌC THÔI NÀO<span id="review-start-count"></span>
                     </button>
                 </div>
 
@@ -1209,10 +1209,11 @@
             let selectedQuizMode = 'random';
 
             let reviewConfig = {
-                scope: 'all', // 'all' | 'folders'
-                selectedFolderIds: [],
-                totalCount: 10,
-                oldWordsCount: 5
+                scope: 'folders',
+                selectedFolderIds: [],   // mặc định KHÔNG tích thư mục nào
+                primaryCount: 10,        // số từ lấy từ các thư mục đã chọn
+                primaryAll: false,       // true = lấy tất cả từ của các thư mục đã chọn
+                oldWordsCount: 0         // số từ cũ (đã học) ở các thư mục khác
             };
 
             let activeReviewWords = [];
@@ -1576,6 +1577,10 @@
 
                 resetStudyState();
                 if (typeof closeFolderWords === 'function') closeFolderWords();
+                // Mỗi lần đăng nhập: không tự tích chọn thư mục nào
+                reviewConfig = { scope: 'folders', selectedFolderIds: [], primaryCount: 10, primaryAll: false, oldWordsCount: 0 };
+                const folderSearchEl = document.getElementById('review-folder-search');
+                if (folderSearchEl) folderSearchEl.value = '';
                 resetToReviewSetup();
                 refreshAllViews();
                 window.allVocab = allVocab;
@@ -2391,50 +2396,28 @@
             }
 
             // ==================== THIẾT LẬP MỤC ÔN TẬP (2 Ô PHẠM VI + CHỌN NHIỀU THƯ MỤC) ====================
+            // Chỉ còn chế độ chọn theo thư mục (đã bỏ "Ôn tập tất cả")
             window.setReviewScope = function (scope) {
-                if (scope !== 'all' && scope !== 'folders') return;
-                reviewConfig.scope = scope;
-                if (scope === 'folders' && reviewConfig.selectedFolderIds.length === 0 && allBatches.length > 0) {
-                    reviewConfig.selectedFolderIds = [allBatches[0].id];
-                }
+                if (scope !== 'folders') return;
+                reviewConfig.scope = 'folders';
                 syncReviewScopeUI();
                 renderReviewFolderList();
                 updateReviewPoolAndCounts();
             };
 
             function syncReviewScopeUI() {
-                const btnAll = document.getElementById('scope-btn-all');
-                const btnFolders = document.getElementById('scope-btn-folders');
-                const multiBox = document.getElementById('folder-multi-select-box');
-                const allCountEl = document.getElementById('scope-all-count');
-                const foldersBadgeEl = document.getElementById('scope-folders-badge');
                 const summaryEl = document.getElementById('review-folder-summary');
 
                 // Lọc bỏ các folderId không còn tồn tại
                 const validBatchIds = new Set(allBatches.map(b => b.id));
                 reviewConfig.selectedFolderIds = reviewConfig.selectedFolderIds.filter(id => validBatchIds.has(id));
 
-                const studiedTotal = allVocab.filter(isWordStudied).length;
-                if (allCountEl) allCountEl.textContent = `${studiedTotal} từ`;
-
                 const selectedSet = new Set(reviewConfig.selectedFolderIds);
                 const selectedWordsCount = allVocab.filter(w => selectedSet.has(w.batchId)).length;
-                if (foldersBadgeEl) {
-                    foldersBadgeEl.textContent = reviewConfig.selectedFolderIds.length === 0
-                        ? '0 thư mục • chỉ ôn từ cũ'
-                        : `${reviewConfig.selectedFolderIds.length} đã chọn (${selectedWordsCount} từ)`;
-                }
-
-                if (reviewConfig.scope === 'all') {
-                    if (btnAll) btnAll.className = 'p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-left transition';
-                    if (btnFolders) btnFolders.className = 'p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-left hover:border-indigo-400 transition';
-                    if (multiBox) multiBox.classList.add('hidden');
-                    if (summaryEl) summaryEl.textContent = `Đang ôn toàn bộ kho: ${studiedTotal} từ đã học (trong tổng ${allVocab.length} từ)`;
-                } else {
-                    if (btnFolders) btnFolders.className = 'p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-left transition';
-                    if (btnAll) btnAll.className = 'p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-left hover:border-indigo-400 transition';
-                    if (multiBox) multiBox.classList.remove('hidden');
-                    if (summaryEl) summaryEl.textContent = `Đã chọn ${reviewConfig.selectedFolderIds.length} thư mục (${selectedWordsCount} từ)`;
+                if (summaryEl) {
+                    summaryEl.textContent = reviewConfig.selectedFolderIds.length === 0
+                        ? 'Chưa chọn thư mục nào'
+                        : `Đã chọn ${reviewConfig.selectedFolderIds.length} thư mục • ${selectedWordsCount} từ`;
                 }
             }
 
@@ -2464,7 +2447,7 @@
                     const title = b.folderName || b.label || 'Thư mục';
 
                     return `
-                        <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-indigo-50/60 dark:hover:bg-slate-800/80 transition select-none">
+                        <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-indigo-50/60 dark:hover:bg-slate-800/80 transition select-none ${checked ? 'bg-indigo-50/70 dark:bg-indigo-950/30' : ''}">
                             <div class="flex items-center gap-3 min-w-0">
                                 <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleFolderSelection('${escapeAttr(b.id)}')" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0">
                                 <div class="min-w-0">
@@ -2516,178 +2499,175 @@
             };
 
             function getSelectedFolderWordsCount() {
-                if (reviewConfig.scope === 'all') return allVocab.filter(isWordStudied).length;
                 const selectedSet = new Set(reviewConfig.selectedFolderIds);
                 return allVocab.filter(w => selectedSet.has(w.batchId)).length;
             }
 
+            // Từ cũ = từ ĐÃ HỌC ở các thư mục khác thư mục đang chọn
             function getAvailableOldWordsCount() {
-                if (reviewConfig.scope === 'all' || allVocab.length === 0) return 0;
+                if (allVocab.length === 0) return 0;
                 const selectedSet = new Set(reviewConfig.selectedFolderIds);
                 return allVocab.filter(w => !selectedSet.has(w.batchId) && isWordStudied(w)).length;
             }
 
-            function getMaxSelectableReviewCount() {
-    if (reviewConfig.scope === 'all') {
-        return allVocab.filter(isWordStudied).length;
-    }
-    const folderWords = getSelectedFolderWordsCount();
-    const availableOld = getAvailableOldWordsCount();
-    const oldMix = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
-    return Math.min(allVocab.length, folderWords + oldMix);
-}
+            // Không chọn thư mục nào = chỉ ôn từ cũ
+            function isOldOnlyMode() {
+                return reviewConfig.selectedFolderIds.length === 0;
+            }
 
-		// Không chọn thư mục nào (chế độ theo thư mục) = chỉ ôn từ cũ
-		function isOldOnlyMode() {
-    return reviewConfig.scope === 'folders' && reviewConfig.selectedFolderIds.length === 0;
-}
+            // Kế hoạch số từ của phiên ôn: màn thiết lập hiển thị và lúc bắt đầu cùng dùng một công thức nên luôn khớp nhau
+            function computeSessionPlan() {
+                const folderWords = getSelectedFolderWordsCount();
+                const availableOld = getAvailableOldWordsCount();
+                const old = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
 
-// Kế hoạch số từ của phiên ôn: màn thiết lập hiển thị và lúc bắt đầu cùng dùng một công thức nên luôn khớp nhau
-function computeSessionPlan() {
-    const availableOld = getAvailableOldWordsCount();
-    const maxSelectable = getMaxSelectableReviewCount();
-    const oldWanted = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
+                if (isOldOnlyMode()) {
+                    return { primary: 0, old, total: old, oldOnly: true, availableOld, folderWords: 0 };
+                }
+                const primary = folderWords === 0
+                    ? 0
+                    : (reviewConfig.primaryAll ? folderWords : Math.max(1, Math.min(reviewConfig.primaryCount, folderWords)));
+                return { primary, old, total: primary + old, oldOnly: false, availableOld, folderWords };
+            }
 
-    if (isOldOnlyMode()) {
-        return { primary: 0, old: oldWanted, total: oldWanted, oldOnly: true, availableOld };
-    }
+            // Chọn từ cũ: ưu tiên rõ rệt các từ hay sai (còn sai > 0), phần còn lại random theo độ cần ôn (đến hạn / sắp quên)
+            function pickOldWords(pool, count) {
+                if (count <= 0 || pool.length === 0) return [];
+                const n = Math.min(count, pool.length);
+                const weak = pool.filter(w => (Number(w.wrongCount) || 0) > 0 || (Number(w.incompleteCount) || 0) > 0);
+                const weakQuota = Math.min(weak.length, Math.ceil(n * 0.7));
+                const pickedWeak = srsWeightedSample(weak, weakQuota);
+                const pickedIds = new Set(pickedWeak.map(w => w.id));
+                const rest = pool.filter(w => !pickedIds.has(w.id));
+                return [...pickedWeak, ...srsWeightedSample(rest, n - pickedWeak.length)];
+            }
 
-    const total = maxSelectable === 0
-        ? 0
-        : (reviewConfig.totalCount === 999 ? maxSelectable : Math.min(reviewConfig.totalCount, maxSelectable));
+            // Các nút chọn nhanh dưới thanh kéo
+            function buildCountChipsHTML(kind, current, max, presets, includeZero) {
+                if (max <= 0) return '';
+                const isOld = kind === 'old';
+                const activeCls = isOld
+                    ? 'bg-amber-500 text-white border-amber-500'
+                    : 'bg-indigo-600 text-white border-indigo-600';
+                const idleCls = isOld
+                    ? 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:border-amber-400'
+                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:border-indigo-400';
+                const values = [];
+                if (includeZero) values.push(0);
+                presets.forEach(v => { if (v < max && !values.includes(v)) values.push(v); });
 
-    if (reviewConfig.scope === 'all') {
-        return { primary: total, old: 0, total, oldOnly: false, availableOld };
-    }
-    const old = Math.min(oldWanted, total);
-    return { primary: Math.max(0, total - old), old, total, oldOnly: false, availableOld };
-}
+                const chip = (value, label, active) =>
+                    `<button type="button" onclick="setReviewCount('${kind}', ${value === 'all' ? "'all'" : value})" class="px-2.5 py-1 rounded-lg border text-xs font-bold transition ${active ? activeCls : idleCls}">${label}</button>`;
 
-// Chọn từ cũ: ưu tiên rõ rệt các từ hay sai (còn sai > 0), phần còn lại random theo độ cần ôn (đến hạn / sắp quên)
-function pickOldWords(pool, count) {
-    if (count <= 0 || pool.length === 0) return [];
-    const n = Math.min(count, pool.length);
-    const weak = pool.filter(w => (Number(w.wrongCount) || 0) > 0 || (Number(w.incompleteCount) || 0) > 0);
-    const weakQuota = Math.min(weak.length, Math.ceil(n * 0.7));
-    const pickedWeak = srsWeightedSample(weak, weakQuota);
-    const pickedIds = new Set(pickedWeak.map(w => w.id));
-    const rest = pool.filter(w => !pickedIds.has(w.id));
-    return [...pickedWeak, ...srsWeightedSample(rest, n - pickedWeak.length)];
-}
+                return values.map(v => chip(v, v === 0 ? 'Không' : v, current === v)).join('')
+                    + chip('all', `Tất cả (${max})`, current === max);
+            }
 
-function updateReviewPoolAndCounts() {
-    const folderWords = getSelectedFolderWordsCount();
-    const availableOld = getAvailableOldWordsCount();
-    const maxSelectable = getMaxSelectableReviewCount();
+            function syncRangeControls(prefix, value, min, max, disabled) {
+                const slider = document.getElementById(`review-${prefix}-slider`);
+                const input = document.getElementById(`review-${prefix}-input`);
+                const maxEl = document.getElementById(`review-${prefix}-max`);
+                if (slider) {
+                    slider.min = String(min);
+                    slider.max = String(Math.max(max, min));
+                    slider.value = String(value);
+                    slider.disabled = disabled;
+                    const span = Math.max(max, min) - min;
+                    const pct = span > 0 ? ((value - min) / span) * 100 : (max > 0 ? 100 : 0);
+                    slider.style.setProperty('--pct', `${pct}%`);
+                }
+                if (input) {
+                    input.min = String(min);
+                    input.max = String(max);
+                    input.value = String(value);
+                    input.disabled = disabled;
+                }
+                if (maxEl) maxEl.textContent = `/ ${max}`;
+            }
 
-    if (availableOld === 0) {
-        reviewConfig.oldWordsCount = 0;
-    } else if (reviewConfig.oldWordsCount > availableOld) {
-        reviewConfig.oldWordsCount = availableOld;
-    }
+            function updateReviewPoolAndCounts() {
+                const plan = computeSessionPlan();
+                const folderWords = plan.folderWords;
+                const availableOld = plan.availableOld;
 
-    if (maxSelectable > 0 && reviewConfig.totalCount !== 999 && reviewConfig.totalCount > maxSelectable) {
-        reviewConfig.totalCount = maxSelectable;
-    }
+                // Chuẩn hóa số từ cũ theo số từ cũ đang có
+                if (availableOld === 0) reviewConfig.oldWordsCount = 0;
+                else if ((reviewConfig.oldWordsCount || 0) > availableOld) reviewConfig.oldWordsCount = availableOld;
 
-    const plan = computeSessionPlan();
-    const totalShown = plan.total;
-    const oldShown = plan.old;
-    const primaryShown = plan.primary;
+                // Thanh kéo "Từ trong thư mục"
+                syncRangeControls('primary', plan.primary, folderWords > 0 ? 1 : 0, folderWords, folderWords === 0);
+                const primaryChips = document.getElementById('review-primary-chips');
+                if (primaryChips) primaryChips.innerHTML = buildCountChipsHTML('primary', plan.primary, folderWords, [10, 20, 50, 100, 200], false);
+                const primaryHint = document.getElementById('review-primary-hint');
+                if (primaryHint) {
+                    primaryHint.textContent = folderWords === 0
+                        ? 'Chưa chọn thư mục. Bỏ qua mục này nếu chỉ muốn ôn từ cũ.'
+                        : `Random ${plan.primary}/${folderWords} từ của các thư mục đã chọn (ưu tiên từ cần ôn).`;
+                }
+                const primaryCard = document.getElementById('review-primary-card');
+                if (primaryCard) primaryCard.classList.toggle('opacity-60', folderWords === 0);
 
-    // Chỉ ôn từ cũ: số từ lấy theo mục 3, nên làm mờ phần "Tổng số từ"
-    const totalPanel = document.getElementById('review-total-panel');
-    if (totalPanel) {
-        totalPanel.classList.toggle('opacity-50', plan.oldOnly);
-        totalPanel.classList.toggle('pointer-events-none', plan.oldOnly);
-    }
+                // Thanh kéo "Từ cũ"
+                syncRangeControls('old', plan.old, 0, availableOld, availableOld === 0);
+                const oldChips = document.getElementById('review-old-chips');
+                if (oldChips) oldChips.innerHTML = buildCountChipsHTML('old', plan.old, availableOld, [5, 10, 20, 50, 100], true);
+                const oldHint = document.getElementById('old-words-pool-hint');
+                if (oldHint) {
+                    if (plan.oldOnly) {
+                        oldHint.textContent = availableOld === 0
+                            ? 'Chưa có từ nào đã học nên chưa có từ cũ để ôn. Hãy tích chọn một thư mục để học trước.'
+                            : (plan.old === 0
+                                ? `Chưa chọn thư mục: kéo thanh để chọn số từ cũ cần ôn (có ${availableOld} từ cũ đã học).`
+                                : `Chỉ ôn từ cũ: ${plan.old} từ, ưu tiên từ hay sai ở mọi thư mục (có ${availableOld} từ cũ đã học khả dụng).`);
+                    } else {
+                        oldHint.textContent = availableOld === 0
+                            ? 'Chưa có từ cũ nào ở các thư mục không chọn.'
+                            : `Lấy từ ${availableOld} từ đã học ở các thư mục không chọn, ưu tiên từ hay sai.`;
+                    }
+                }
 
-    const box = document.getElementById('review-count-display-box');
-    const textEl = document.getElementById('review-count-display-text');
-    const btnAll = document.getElementById('btn-review-all');
+                // Tổng quan phiên ôn
+                const totalNumEl = document.getElementById('review-total-number');
+                if (totalNumEl) totalNumEl.textContent = plan.total;
+                const legendP = document.getElementById('review-legend-primary');
+                const legendO = document.getElementById('review-legend-old');
+                if (legendP) legendP.textContent = plan.primary;
+                if (legendO) legendO.textContent = plan.old;
+                const barP = document.getElementById('review-bar-primary');
+                const barO = document.getElementById('review-bar-old');
+                if (barP) barP.style.width = plan.total > 0 ? `${(plan.primary / plan.total) * 100}%` : '0%';
+                if (barO) barO.style.width = plan.total > 0 ? `${(plan.old / plan.total) * 100}%` : '0%';
 
-    if (box && textEl && btnAll) {
-        if (reviewConfig.totalCount === 999 && maxSelectable > 0 && !plan.oldOnly) {
-            textEl.textContent = reviewConfig.scope === 'folders'
-                ? `Tất cả (${totalShown} từ)`
-                : `Tất cả (${totalShown} từ)`;
-            box.className = 'flex-1 text-center py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm';
-            btnAll.className = 'px-2.5 py-1 rounded-lg border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs transition';
-        } else {
-            textEl.textContent = `${totalShown} từ`;
-            box.className = 'flex-1 text-center py-2 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border-2 border-indigo-600 dark:border-indigo-500 text-indigo-700 dark:text-indigo-300 font-extrabold text-sm';
-            btnAll.className = 'px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400 font-bold text-xs transition';
-        }
-    }
+                const startCount = document.getElementById('review-start-count');
+                if (startCount) startCount.textContent = plan.total > 0 ? ` • ${plan.total} từ` : '';
+            }
 
-    const oldBadge = document.getElementById('old-words-badge');
-    const oldText = document.getElementById('old-words-display-text');
-    const oldHint = document.getElementById('old-words-pool-hint');
-    if (oldBadge) oldBadge.textContent = `${oldShown} từ cũ`;
-    if (oldText) oldText.textContent = `${oldShown} từ cũ`;
-    if (oldHint) {
-        if (reviewConfig.scope === 'all') {
-            oldHint.textContent = `Đang ôn toàn bộ kho • Tổng phiên: ${totalShown} từ`;
-        } else if (plan.oldOnly) {
-            oldHint.textContent = availableOld === 0
-                ? 'Chưa có từ nào đã học nên chưa có từ cũ để ôn. Hãy tích chọn một thư mục để học trước.'
-                : (oldShown === 0
-                    ? `Chưa chọn thư mục: bấm + để chọn số từ cũ cần ôn (có ${availableOld} từ cũ đã học).`
-                    : `Chỉ ôn từ cũ: ${oldShown} từ, ưu tiên từ hay sai ở mọi thư mục (có ${availableOld} từ cũ đã học khả dụng).`);
-        } else {
-            oldHint.textContent = `Thư mục: ${primaryShown} từ + Từ cũ: ${oldShown} từ = Tổng ${totalShown} từ (còn ${availableOld} từ cũ đã học khả dụng)`;
-        }
-    }
-}
-            window.adjustTotalReviewCount = function (delta) {
-                const maxAvailable = getMaxSelectableReviewCount();
-                const minCount = maxAvailable > 0 ? Math.min(5, maxAvailable) : 5;
-                const ceiling = maxAvailable > 0 ? maxAvailable : 5;
-                let cur = reviewConfig.totalCount === 999 ? ceiling : Math.min(reviewConfig.totalCount, ceiling);
-                cur = Math.max(minCount, Math.min(ceiling, cur + delta));
-                reviewConfig.totalCount = cur;
-                updateReviewPoolAndCounts();
+            // Kéo thanh hoặc bấm nút chọn nhanh / nhập số
+            window.onReviewSlider = function (kind, raw) {
+                const v = Math.round(Number(raw));
+                setReviewCount(kind, Number.isNaN(v) ? 0 : v);
             };
 
-            window.selectAllReviewCount = function () {
-                reviewConfig.totalCount = 999;
+            window.setReviewCount = function (kind, value) {
+                const folderWords = getSelectedFolderWordsCount();
+                const availableOld = getAvailableOldWordsCount();
+
+                if (kind === 'primary') {
+                    if (folderWords === 0) return;
+                    if (value === 'all') {
+                        reviewConfig.primaryAll = true;
+                    } else {
+                        const n = Math.max(1, Math.min(folderWords, Math.round(Number(value)) || 1));
+                        reviewConfig.primaryCount = n;
+                        reviewConfig.primaryAll = (n === folderWords);
+                    }
+                } else {
+                    reviewConfig.oldWordsCount = value === 'all'
+                        ? availableOld
+                        : Math.max(0, Math.min(availableOld, Math.round(Number(value)) || 0));
+                }
                 updateReviewPoolAndCounts();
             };
-
-			window.adjustOldWordsCount = function (delta) {
-    const availableOld = getAvailableOldWordsCount();
-    if (availableOld <= 0) {
-        reviewConfig.oldWordsCount = 0;
-        updateReviewPoolAndCounts();
-        return;
-    }
-
-    const prevOld = Math.min(reviewConfig.oldWordsCount || 0, availableOld);
-    const nextOld = Math.max(0, Math.min(availableOld, prevOld + delta));
-    const oldDiff = nextOld - prevOld;
-
-    reviewConfig.oldWordsCount = nextOld;
-
-    if (oldDiff !== 0) {
-        const folderWords = getSelectedFolderWordsCount();
-        const maxTotal = reviewConfig.scope === 'all'
-            ? allVocab.length
-            : Math.min(allVocab.length, folderWords + nextOld);
-
-        const currentTotal = reviewConfig.totalCount === 999
-            ? maxTotal
-            : Math.min(reviewConfig.totalCount, maxTotal);
-
-        const minFloor = reviewConfig.scope === 'folders'
-            ? Math.min(folderWords, Math.max(1, currentTotal + oldDiff))
-            : Math.min(5, Math.max(1, maxTotal));
-
-        const updatedTotal = Math.max(minFloor, Math.min(maxTotal, currentTotal + oldDiff));
-        reviewConfig.totalCount = (maxTotal > 0 && updatedTotal === maxTotal) ? 999 : updatedTotal;
-    }
-
-    updateReviewPoolAndCounts();
-};
 
             window.setQuizMode = function (mode) {
                 if (!['fill', 'choice', 'random'].includes(mode)) return;
@@ -2774,7 +2754,7 @@ window.startReviewSession = function () {
                 return;
             }
             if ((reviewConfig.oldWordsCount || 0) <= 0) {
-                showToast('Chưa chọn số từ cũ. Hãy bấm + ở mục "Trộn thêm từ cũ" để chọn số từ cần ôn.', 'warning');
+                showToast('Chưa chọn số từ cũ. Hãy kéo thanh "Từ cũ" ở mục 2 để chọn số từ cần ôn.', 'warning');
                 return;
             }
         } else if (primaryPool.length === 0) {
