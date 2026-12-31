@@ -5591,11 +5591,20 @@ window.loadVocabulary = async function () {
       const owner = String(window.currentUsername || '').trim().toLowerCase()
       if (!owner || owner === 'tony_demo' || owner === 'tonydemo') return []
 
-      const { data, error } = await supabase
-        .from('vocabulary')
-        .select('id, owner_username, folder_name, word, meaning, example, ipa, pos, streak, wrong_count, correct_count, incomplete_count, interval_days, ease_factor, next_review, last_seen, created_at')
-        .eq('owner_username', owner)
-        .order('id', { ascending: true })
+      // Supabase chỉ trả tối đa 1000 dòng mỗi lần: phải tải theo từng trang
+      let data = []
+      let error = null
+      while (true) {
+        const page = await supabase
+          .from('vocabulary')
+          .select('id, owner_username, folder_name, word, meaning, example, ipa, pos, streak, wrong_count, correct_count, incomplete_count, interval_days, ease_factor, next_review, last_seen, created_at')
+          .eq('owner_username', owner)
+          .order('id', { ascending: true })
+          .range(data.length, data.length + 999)
+        if (page.error) { error = page.error; break }
+        if (!page.data || page.data.length === 0) break
+        data = data.concat(page.data)
+      }
 
       if (error) {
         console.warn('Lỗi tải từ vựng từ Supabase:', error)
