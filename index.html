@@ -3091,9 +3091,6 @@ window.startReviewSession = function () {
                             } else if (e.key === 'ArrowRight' && curPos < allInputs.length - 1) {
                                 e.preventDefault();
                                 allInputs[curPos + 1].focus();
-                            } else if ((e.key === 'Enter' || e.key === ' ' || e.code === 'Space') && isCurrentWordAnswered) {
-                                e.preventDefault();
-                                proceedToNextWord();
                             }
                         });
 
@@ -5531,10 +5528,15 @@ window.closeConfirmModal = function () {
             window.addEventListener('keydown', e => {
                 const activePanel = document.getElementById('review-active-panel');
                 if (!activePanel || activePanel.classList.contains('hidden')) return;
-                if (!isCurrentWordAnswered) return;
+                // Ôn tập: Space = xem đáp án, Enter = sang câu tiếp theo
+                const isSpace = e.key === ' ' || e.code === 'Space';
+                if (!isSpace && e.key !== 'Enter') return;
+                e.preventDefault();
+                if (e.repeat) return;
 
-                if (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') {
-                    e.preventDefault();
+                if (isSpace) {
+                    if (!isCurrentWordAnswered) revealCurrentAnswer();
+                } else if (isCurrentWordAnswered) {
                     proceedToNextWord();
                 }
             });
